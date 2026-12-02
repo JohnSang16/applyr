@@ -23,4 +23,11 @@ win = webview.create_window("Applyr", f"http://127.0.0.1:{port}", js_api=Api(), 
 def dock_icon():  # the process is python, so swap its rocket for ours
     from AppKit import NSApplication, NSImage
     NSApplication.sharedApplication().setApplicationIconImage_(NSImage.alloc().initWithContentsOfFile_(str(server.ROOT / "icon.png")))
+# macos kills the page's web process under memory pressure or after sleep; pywebview then shows only the black
+# background forever. reload when that happens
+import objc
+from webview.platforms.cocoa import BrowserView
+def reload_dead(self, wv):
+    print("web process died, reloading", flush=True); wv.reload()  # must return None: it's a void objc method
+objc.classAddMethods(BrowserView.BrowserDelegate, [objc.selector(reload_dead, selector=b"webViewWebContentProcessDidTerminate:", signature=b"v@:@")])
 webview.start(dock_icon)
