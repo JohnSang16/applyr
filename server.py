@@ -112,6 +112,21 @@ def li_start():
             except Exception: __import__("time").sleep(1)
     LI["p"] = subprocess.Popen([CFG["bot_python"], CFG["li_script"]], cwd=CFG["bot_dir"], stdout=open(CFG["li_log"], "a"), stderr=subprocess.STDOUT)
 
+def li_show(co):
+    """bring the linkedin chrome tab for this company to the front (the bot's own chrome, on its debug port)"""
+    tabs = [t for t in json.load(urllib.request.urlopen("http://localhost:9222/json/list", timeout=3)) if t["type"] == "page" and "linkedin.com/jobs" in t["url"]]
+    key = urllib.parse.quote(co)
+    t = next((t for t in tabs if f"companyName={key}" in t["url"] or f"companyName={co}" in t["url"]), tabs[0] if tabs else None)
+    if not t: raise RuntimeError("no linkedin tab open")
+    urllib.request.urlopen(f"http://localhost:9222/json/activate/{t['id']}", timeout=3)
+    pid = subprocess.run(["pgrep", "-o", "-f", "user-data-dir=" + CFG["li_chrome"]], capture_output=True, text=True).stdout.strip()
+    if pid:  # activate that chrome instance, not the everyday one
+        from AppKit import NSApplication, NSRunningApplication
+        app = NSRunningApplication.runningApplicationWithProcessIdentifier_(int(pid))
+        me = NSApplication.sharedApplication()
+        if hasattr(me, "yieldActivationToApplication_"): me.yieldActivationToApplication_(app)  # macos 14+: the active app (applyr, you just clicked it) has to hand focus over
+        app.activateWithOptions_(1 << 1)
+
 def li_stop():
     if LI["p"] and LI["p"].poll() is None: LI["p"].terminate()
     subprocess.run(["pkill", "-f", CFG.get("li_script") or "li_easy.py"])
@@ -154,7 +169,7 @@ def now(b):
     for j in [x for x in b.get("jobs", []) if x["status"] == "filling"][:1]:
         lines = tail(P("bot_log")); i = max((k for k, l in enumerate(lines) if l.startswith("step ")), default=len(lines))
         steps = [h for h in map(human, lines[i:]) if h]
-        out.append(dict(bot="main", co=j["co"] or "Unknown", role=j["role"], src=src(j["url"]), since=j.get("t") or 0, steps=list(dict.fromkeys(steps))[-3:]))
+        out.append(dict(bot="main", id=j["id"], co=j["co"] or "Unknown", role=j["role"], src=src(j["url"]), since=j.get("t") or 0, steps=list(dict.fromkeys(steps))[-3:]))
     if li_alive():
         lines = tail(P("li_log"), 6000); fit = [l for l in lines if "fits:" in l]
         if fit:
@@ -226,6 +241,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if self.path in ("/api/run?on=1", "/api/run?on=0"): run(self.path.endswith("1"))
             elif self.path == "/api/restart": restart()
+            elif self.path.startswith("/api/lishow?co="): li_show(urllib.parse.unquote(self.path.split("=", 1)[1]))
             elif self.path.startswith("/api/cmd?"): cmd(self.path.split("?", 1)[1])  # start, pause, answer: passed straight to the bot
             elif self.path == "/api/save": save(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
             elif self.path == "/api/reveal": subprocess.run(["open", "-R", CFG["resume_path"]] if self.headers.get("X-What") == "resume" else ["open", CFG["bot_home"]])
