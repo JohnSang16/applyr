@@ -78,6 +78,10 @@ select.in{padding:5px 7px}
 html.app body{padding:0;background:var(--bg)}
 html.app .win{max-width:none;border-radius:0;box-shadow:none}
 html.app .lights{display:none}
+html.native .lights{display:flex}
+html.native .lights b{cursor:default;transition:filter .15s}
+html.native .lights b:nth-child(1){background:#ff5f57}html.native .lights b:nth-child(2){background:#febc2e}html.native .lights b:nth-child(3){background:#28c840}
+html.native .lights b:hover{filter:brightness(1.15)}
 html.app .view{height:calc(100dvh - 57px);min-height:0}
 
 /* window + top bar: brand left, tabs centered, run status + settings right (Arcade, Posh on Mobbin) */
@@ -267,6 +271,8 @@ a.pill:hover{border-color:var(--faint)}
 .file .ic{width:36px;height:44px;border-radius:5px;border:1px solid var(--line);display:grid;place-items:center;color:var(--rej);font-size:10px;font-weight:600;background:var(--panel)}
 .file .t{font-weight:500}.file .s{color:var(--faint);font-size:12px}
 .file .ctl{margin-left:auto;display:flex;gap:6px}
+.rule.qn{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto}
+.rule.qn .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rule.qn .s{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rule{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px 28px;gap:12px;padding:9px 16px;border-bottom:1px solid var(--line2);align-items:center}
 .rule.h{color:var(--faint);font-size:12px;padding-top:10px;padding-bottom:8px}
 .rule .u{text-align:right;color:var(--faint)}
@@ -533,7 +539,7 @@ button.ac:hover .plus{color:var(--fg)}
 
 <div class="win" id="win">
   <header class="bar">
-    <div class="bl"><div class="lights" aria-hidden="true"><b></b><b></b><b></b></div><div class="logo"><span class="mk" aria-hidden="true">A</span><span>Applyr</span></div></div>
+    <div class="bl"><div class="lights"><b data-win="close" title="Close"></b><b data-win="minimize" title="Minimize"></b><b data-win="zoom" title="Full screen"></b></div><div class="logo"><span class="mk" aria-hidden="true">A</span><span>Applyr</span></div></div>
     <nav class="tabs" aria-label="Main" id="tabs"></nav>
     <div class="br"><button class="run" id="run" data-act="run"></button><button class="gear" data-act="settings" aria-label="Settings"><svg class="i" style="width:17px;height:17px"><use href="#i-gear"/></svg></button></div>
   </header>
@@ -652,7 +658,7 @@ function dash(){
           <span class="tg">target<span class="stp"><button data-today="-1" aria-label="Lower today's target">−</button><b>${goal}</b><button data-today="1" aria-label="Raise today's target">+</button></span><small>${S.today == null ? DAYS[TODAY_I].toLowerCase() + " plan" : "today only"}</small></span></div></div>
       <div class="next"><div class="eyebrow">up next<span class="tnum">${QN ?? QUEUE.length + 11} ${QN == null ? "matching" : "queued"}</span></div>
         ${QUEUE.slice(0, 4).map(([co, c, role, src]) => `<div class="qr"><span class="mk" style="background:${c}">${co[0]}</span><span style="min-width:0"><b>${co}</b><small>${role}</small></span><span class="src">${src.toLowerCase()}</span></div>`).join("")}
-        <button class="lnk" data-sec="plan">Edit weekly plan</button></div></section>
+        <button class="lnk" data-sec="plan">Edit daily caps</button></div></section>
     <section class="card" style="--i:1"><div class="eyebrow">needs you<button data-go="you">View all</button></div>
       <div class="kpi"><b class="tnum">${nU}</b><span>to do</span></div>
       <div class="urg">${u.slice(0, 3).map((a, i) => row(a, i === 0)).join("")}${!CFG.conn.gmail ? `<button data-sec="connections"><span class="mk" style="background:#ea4335">${ic("mail", ' style="width:12px;height:12px"')}</span><div style="min-width:0"><div class="t">Connect Gmail</div><div class="s">Replies and assessments show up on their own</div></div><span class="tag" style="background:var(--hov);color:var(--mut)">Setup</span></button>` : ""}${nU ? "" : '<div class="empty">Nothing needs you right now.</div>'}</div></section>
@@ -710,6 +716,7 @@ function drawer(){
 
 /* ---------- setup ---------- */
 const SECS = [["profile","user","Profile"],["resume","file","Resume"],["targets","target","Job targets"],["plan","cal","Daily plan"],["answers","msg","Saved answers"],["connections","plug","Connections"]];
+const ro = v => `<span class="mono" style="color:var(--mut)">${v}</span>`;
 function setupBody(){
   const s = S.sec;
   if (s === "profile") return sec("Profile", "The basics every application asks for. Applyr copies these straight into forms.",
@@ -717,26 +724,27 @@ function setupBody(){
     sec("Education", "", `<div class="group">${fr("School","",inp("profile.school"))}${fr("Degree","",inp("profile.degree"))}${fr("Graduation","Used for \"graduation date\" and \"graduation month\" questions.",inp("profile.grad"))}</div>`) +
     sec("Work authorization", "Legal questions are only ever answered from here. The AI never guesses them.",
     `<div class="group">${fr("Status","",sel("profile.auth",["US citizen","Permanent resident","F1 student (OPT/CPT)","Other visa"]))}${fr("Needs visa sponsorship","",sw("profile.sponsor","Needs visa sponsorship"))}</div>`);
-  if (s === "resume") return sec("Resume", "Sent with every application, and what the AI reads when it writes an essay answer. It never adds experience you don't have.",
-    `<div class="group"><div class="file"><span class="ic">PDF</span><div><div class="t">${R}</div><div class="s">1 page · uploaded Nov 30 · used in ${APPS.length} applications</div></div><div class="ctl"><button class="b" data-act="toast" data-msg="Opened the resume">Preview</button><button class="b" data-act="toast" data-msg="Choose a new PDF to replace it">Replace</button></div></div>
-      ${fr("Cover letters","The AI writes one from your resume only when a form requires it.",sel("resume.cover",["When required","Always","Never"]))}</div>`);
-  if (s === "targets") return sec("Roles", "Applyr only applies to postings that match at least one of these.", `<div class="group">${fr("Role types","",chips("targets.roles",ROLES),"top full")}${fr("Starting","",chips("targets.seasons",SEASONS.map(x => x[0])),"top full")}</div>`) +
+  if (s === "resume") { const L = CFG.live;
+    return sec("Resume", "Sent with every application, and what the AI reads when it writes an essay answer. It never adds experience you don't have.",
+    `<div class="group"><div class="file"><span class="ic">PDF</span><div><div class="t">${esc(L ? L.resume.name : R)}</div><div class="s">${L ? (L.resume.ok ? `On this computer · ${L.resume.tailored} tailored copies saved` : "File not found. Check resume_path in applyr.local.json") : "Demo file"}</div></div><div class="ctl"><button class="b" data-act="reveal" data-what="resume">Show in Finder</button></div></div></div>`); }
+  if (s === "targets") return (CFG.live ? `<div class="note" style="margin-bottom:14px">${ic("alert", ' style="margin-top:2px;color:var(--you)"')}<div><b>Not used by your bot yet</b>It applies to every Summer 2027 posting on the SimplifyJobs list that passes its own filters. These choices start counting once the filters move here.</div></div>` : "") + sec("Roles", "Applyr only applies to postings that match at least one of these.", `<div class="group">${fr("Role types","",chips("targets.roles",ROLES),"top full")}${fr("Starting","",chips("targets.seasons",SEASONS.map(x => x[0])),"top full")}</div>`) +
     sec("Location", "", `<div class="group">${fr("Where you'd work","",chips("targets.locs",LOCS),"top full")}${fr("Willing to relocate","Answers yes to \"would you relocate\" questions for any US office.",sw("targets.relocate","Willing to relocate"))}</div>`) +
     sec("Skip list", "Companies Applyr should never apply to, like your current employer.", `<div class="group">${fr("Skip these companies","Separate with commas.",inp("targets.skip"))}</div>`);
-  if (s === "plan") {
-    const tot = D.plan.days.reduce((a, b) => a + b, 0), pre = PRESETS.findIndex(p => p[1].join() === D.plan.days.join());
-    return sec("Weekly targets", "How many applications to send each day. The dashboard tracks you against these, and you can still change any single day from there.",
-      `<div class="presets">${PRESETS.map(([n, d, h], i) => `<button class="preset" data-preset="${i}" aria-pressed="${pre === i}"><b>${n}</b><small>${h}</small></button>`).join("")}</div>
-      <div class="group" style="margin-top:10px"><div class="days">${DAYS.map((d, i) => `<div class="day${i === TODAY_I ? " now" : ""}"><span>${d}</span><b>${D.plan.days[i]}</b><div><button data-inc="plan.days.${i}" data-d="-1" data-min="0" data-max="40" aria-label="Fewer on ${d}">−</button><button data-inc="plan.days.${i}" data-d="1" data-min="0" data-max="40" aria-label="More on ${d}">+</button></div></div>`).join("")}</div>
-      ${fr("Total per week",`About ${Math.round(tot * 1.1)} minutes of runs. Your LinkedIn safety limit still applies.`,`<b class="tnum" style="font-size:15px">${tot}</b>`)}</div>`) +
-      sec("How it runs", "", `<div class="group">${fr("Run on its own each day","Starts at the time below and stops when the day's target is hit.",sw("plan.auto","Run on its own"))}${fr("Start time","",`<input class="in" type="time" data-k="plan.time" value="${D.plan.time}" style="width:130px">`)}${fr("Review top companies first","Fills the form, then waits for you to press submit on big name companies.",sw("plan.review","Review top companies first"))}</div>`);
+  if (s === "plan") { const L = CFG.live || {li_loads: 15, li_cap: 80};
+    return sec("Daily caps", "The most Applyr sends in a day. The dashboard goal follows the first one. Saving restarts the bot so it picks up the new caps.",
+      `<div class="group">${fr("Auto submits per day","Top companies don't count. They wait for you to press submit.",stepper("plan.daily", 0, 40))}${fr("LinkedIn Easy Apply per day","",stepper("plan.easy", 0, 40))}
+      ${fr("LinkedIn page loads today","Hard cap shared with outreach. It stays at 80 so the account doesn't get flagged again.",ro(`${L.li_loads} of ${L.li_cap}`))}
+      ${fr("Top companies","Filled, then held for your review.",`<span class="ok">${ic("check")}Always on</span>`)}</div>`);
   }
-  if (s === "answers") return sec("Saved answers", "When a question contains the words on the left, Applyr fills in your answer. Questions with no match go to Needs you, so nothing gets guessed.",
-    `<div class="group"><div class="rule h"><span>Question contains</span><span>Your answer</span><span class="u">Used</span><span></span></div>${D.answers.map((r, i) => `<div class="rule"><input class="in" data-k="answers.${i}.0" value="${esc(r[0])}" aria-label="Question contains"><input class="in" data-k="answers.${i}.1" value="${esc(r[1])}" aria-label="Answer"><span class="u tnum">${r[2]}</span><button class="rm" data-rm="${i}" aria-label="Remove">${ic("x")}</button></div>`).join("")}
-      <div style="padding:10px 16px"><button class="b" data-act="addrule">${ic("plus")}Add answer</button></div></div>`);
+  if (s === "answers") { const L = CFG.live;
+    return (L && L.questions.length ? sec(`Waiting on you · ${L.qtotal}`, "Questions the bot couldn't answer. Your answer becomes a saved rule and the jobs stuck on it go back in the queue.",
+      `<div class="group">${L.questions.map(([k, q, co, g]) => `<div class="rule qn"><div style="min-width:0"><div class="t">${esc(q)}</div><div class="s">${esc(co)}${g ? ` · bot guessed "${esc(g)}"` : ""}</div></div><input class="in" id="qa-${esc(k)}" value="${esc(g)}" aria-label="Your answer"><button class="b p" data-ans="${esc(k)}">Save</button></div>`).join("")}</div>`) : "") +
+    sec(`Saved answers · ${D.answers.length}`, "When a question matches the pattern on the left, Applyr fills in your answer. Questions with no match go to Needs you, so nothing gets guessed.",
+    `<div class="group"><div class="rule h"><span>Question matches</span><span>Your answer</span><span class="u">Learned</span><span></span></div>${D.answers.map((r, i) => `<div class="rule"><input class="in mono" data-k="answers.${i}.0" value="${esc(r[0])}" aria-label="Question matches"><input class="in" data-k="answers.${i}.1" value="${esc(r[1])}" aria-label="Answer"><span class="u">${esc(String(r[2]).slice(5, 10))}</span><button class="rm" data-rm="${i}" aria-label="Remove">${ic("x")}</button></div>`).join("")}
+      <div style="padding:10px 16px"><button class="b" data-act="addrule">${ic("plus")}Add answer</button></div></div>`); }
   return sec("Connections", "Accounts Applyr signs into on your computer. Nothing is sent to a server.",
-    `<div class="group"><div class="conn"><span class="lg" style="background:#0a66c2">in</span><div><div class="t">LinkedIn</div><div class="s">Easy Apply jobs. Signed in as ${esc(CFG.profile.name)}.</div></div><div class="ctl">${CFG.conn.linkedin ? `<span class="ok">${ic("check")}Connected</span><button class="b q" data-act="toast" data-msg="LinkedIn stays connected in this prototype">Disconnect</button>` : `<button class="b" data-act="li">Sign in</button>`}</div></div>
-      <div class="conn"><span class="lg" style="background:#ea4335">${ic("mail", ' style="width:16px;height:16px"')}</span><div><div class="t">Gmail</div><div class="s">Reads only job replies so assessments and rejections show up automatically.</div></div><div class="ctl">${CFG.conn.gmail ? `<span class="ok">${ic("check")}Connected</span>` : `<button class="b p" data-act="gmail">Connect</button>`}</div></div>
+    `<div class="group"><div class="conn"><span class="lg" style="background:#0a66c2">in</span><div><div class="t">LinkedIn</div><div class="s">Easy Apply jobs, through the bot's own Chrome profile.</div></div><div class="ctl">${CFG.conn.linkedin ? `<span class="ok">${ic("check")}Connected</span>` : CFG.live ? ro("Sign in once in the bot's Chrome window") : `<button class="b" data-act="li">Sign in</button>`}</div></div>
+      <div class="conn"><span class="lg" style="background:#ea4335">${ic("mail", ' style="width:16px;height:16px"')}</span><div><div class="t">Gmail</div><div class="s">Reads only job replies so assessments and rejections show up automatically.</div></div><div class="ctl">${CFG.conn.gmail ? `<span class="ok">${ic("check")}Connected</span>` : CFG.live ? ro("Add gmail.json to the data folder") : `<button class="b p" data-act="gmail">Connect</button>`}</div></div>
       <div class="conn"><span class="lg" style="background:#24a148">gh</span><div><div class="t">Greenhouse, Lever, Workday</div><div class="s">No sign in needed. Applyr fills these in a browser window you can watch.</div></div><div class="ctl"><span class="ok">${ic("check")}Ready</span></div></div></div>`);
 }
 const sec = (t, p, body) => `<section class="sec"><h2>${t}</h2>${p ? `<p>${p}</p>` : ""}${body}</section>`;
@@ -749,24 +757,30 @@ function setup(){
 /* ---------- settings (app) ---------- */
 const SSECS = [["appearance","palette","Appearance"],["ai","key","AI and API keys"],["security","shield","Privacy and security"],["limits","gauge","Safety limits"],["about","info","About"]];
 function settings(){
-  const A = CFG.app, s = S.setSec, theme = document.documentElement.dataset.theme || "system";
+  const A = CFG.app, s = S.setSec, theme = document.documentElement.dataset.theme || "system", L = CFG.live;
   let body;
   if (s === "appearance") body = sec("Appearance", "How Applyr looks on this computer.", `<div class="group">${fr("Theme","System follows your Mac's setting.",`<div class="seg">${[["light","sun","Light"],["dark","moon","Dark"],["system","monitor","System"]].map(([k, i, l]) => `<button data-theme-set="${k}" aria-pressed="${theme === k}">${ic(i, ' style="width:13px;height:13px"')}${l}</button>`).join("")}</div>`)}</div>`);
-  if (s === "ai") body = sec("AI provider", "Used only to write essay answers and cover letters. You pay your provider directly, usually a few cents a day.",
+  if (s === "ai" && !body) body = sec("AI provider", "Used only to write essay answers and cover letters. You pay your provider directly, usually a few cents a day.",
     `<div class="group">${fr("Provider","",`<select class="in" data-app="provider" style="width:180px">${["Anthropic","OpenAI","Google"].map(o => `<option${o === A.provider ? " selected" : ""}>${o}</option>`).join("")}</select>`)}
       ${fr("Model","",`<select class="in" data-app="model" style="width:180px">${["Claude Sonnet","Claude Haiku"].map(o => `<option${o === A.model ? " selected" : ""}>${o}</option>`).join("")}</select>`)}
       ${fr("API key",`Stored in ${A.keychain ? "your macOS Keychain" : "a local file"}, never uploaded.`,`<span class="mono" style="color:var(--mut)">${S.showKey ? "sk-ant-api03-7Hq2xP9vLm3f9a" : A.key}</span><button class="b q" data-act="showkey" aria-label="${S.showKey ? "Hide" : "Show"} key">${ic("eye")}</button>`)}
       ${fr("Test connection","Sends one tiny request to check the key works.",S.keyOk ? `<span class="ok">${ic("check")}Key works</span>` : `<button class="b" data-act="testkey">Test key</button>`)}</div>`);
-  if (s === "security") body = sec("Privacy", "Applyr runs on your computer. Your resume, answers and history stay in one local folder.",
+  if (L && s === "ai") body = sec("AI", "Writes essay answers and short answers it's sure about, from your resume only.",
+    `<div class="group">${fr("Engine","Uses your Claude Code login, so there is no API key to paste.",L.ai ? `<span class="ok">${ic("check")}Claude Code found</span>` : ro("Claude Code not found"))}${fr("Legal questions","Citizenship, sponsorship, export control: only ever from your saved answers.",`<span class="ok">${ic("check")}Never AI</span>`)}</div>`);
+  if (L && s === "security") body = sec("Privacy", "Everything stays on this computer. There is no Applyr server.",
+    `<div class="group">${fr("Data folder","Logs, screenshots, questions and Gmail verdicts.",`${ro(esc(L.data_dir.replace(/^\/Users\/[^/]+/, "~")))}<button class="b" data-act="reveal">Show</button>`)}${fr("Gmail password","Stored in gmail.json in the data folder. Applyr never reads it.",ro(L.gmail ? "Present" : "Not set up"))}</div>`);
+  if (L && s === "limits") body = sec("Safety limits", "Hard limits in the bot itself. They keep it at a human pace no matter what the daily caps say.",
+    `<div class="group">${fr("LinkedIn page loads per day","Shared with the outreach bot. Raising it got the account flagged before.",ro(`${L.li_loads} used of ${L.li_cap}`))}${fr("Seconds between LinkedIn jobs","",ro("12 to 20"))}${fr("CAPTCHAs and logins","Handed to you, never solved by the bot.",`<span class="ok">${ic("check")}Always</span>`)}${fr("Submit clicks per application","Stops after 3 so nothing double submits.",ro("3 max"))}</div>`);
+  if (s === "security" && !body) body = sec("Privacy", "Applyr runs on your computer. Your resume, answers and history stay in one local folder.",
     `<div class="group">${fr("Data folder","",`<span class="mono" style="color:var(--mut)">~/Applyr</span><button class="b" data-act="toast" data-msg="Opened ~/Applyr in Finder">Show</button>`)}${fr("Export everything","A zip of your history, answers and settings.",`<button class="b" data-act="toast" data-msg="Saved applyr-export.zip to Downloads">Export</button>`)}</div>`) +
     sec("Security", "", `<div class="group">${fr("Keep keys in macOS Keychain","Safer than a plain file on disk.",`<button class="sw" role="switch" data-app-sw="keychain" aria-checked="${A.keychain}" aria-label="Keychain"></button>`)}${fr("Lock when idle","Asks for Touch ID after 15 minutes away.",`<button class="sw" role="switch" data-app-sw="lock" aria-checked="${A.lock}" aria-label="Lock when idle"></button>`)}${fr("Delete all data","Removes history, answers and keys from this computer. This can't be undone.",`<button class="b d" data-act="toast" data-msg="Prototype: nothing was deleted">Delete</button>`)}</div>`);
-  if (s === "limits") body = sec("Safety limits", "Sites flag accounts that apply too fast. These keep Applyr at a human pace, even if your daily plan asks for more.",
+  if (s === "limits" && !body) body = sec("Safety limits", "Sites flag accounts that apply too fast. These keep Applyr at a human pace, even if your daily plan asks for more.",
     `<div class="group">${fr("LinkedIn page loads per day","80 is the safe default. Higher risks a flagged account.",`<span class="stp"><button data-app-inc="loads" data-d="-10" aria-label="Less">−</button><b>${A.loads}</b><button data-app-inc="loads" data-d="10" aria-label="More">+</button></span>`)}
       ${fr("Seconds between applications","",`<span class="stp"><button data-app-inc="gap" data-d="-5" aria-label="Less">−</button><b>${A.gap}</b><button data-app-inc="gap" data-d="5" aria-label="More">+</button></span>`)}
       ${fr("Pause on CAPTCHA","Stops and asks you instead of trying to get past it.",`<button class="sw" role="switch" data-app-sw="captcha" aria-checked="${A.captcha}" aria-label="Pause on CAPTCHA"></button>`)}</div>`);
   if (s === "about") body = sec("About Applyr", "Free and open source. Anyone can read exactly what it does before it touches their accounts.",
     `<div class="group">${fr("Version","",`<span class="mono" style="color:var(--mut)">0.1.0</span>`)}${fr("Updates","",`<button class="sw" role="switch" data-app-sw="update" aria-checked="${A.update}" aria-label="Automatic updates"></button>`)}
-      ${fr("Source code","MIT license. Issues and pull requests welcome.",`<a class="b" href="https://github.com/JohnSang16" target="_blank" rel="noopener">${ic("gh")}GitHub</a>`)}
+      ${fr("Source code","MIT license. Issues and pull requests welcome.",`<a class="b" href="https://github.com/JohnSang16/applyr" target="_blank" rel="noopener">${ic("gh")}GitHub</a>`)}
       ${fr("Onboarding","Walk through the first run steps again.",`<button class="b" data-act="replay">Replay</button>`)}</div>`);
   return `<div class="scrim" data-act="closemodal"><div class="modal set" role="dialog" aria-modal="true" aria-label="Settings">
     <nav class="snav" aria-label="Settings sections"><div class="gl">Settings</div>${SSECS.map(([k, i, l]) => `<button data-setsec="${k}"${s === k ? ' aria-current="true"' : ""}>${ic(i)}${l}</button>`).join("")}</nav>
@@ -886,6 +900,8 @@ document.addEventListener("click", e => {
   if ((el = c("[data-chip]"))) { const k = el.dataset.chip, v = el.dataset.v, a = get(D, k); put(D, k, a.includes(v) ? a.filter(x => x !== v) : [...a, v]); markDirty(); return render(); }
   if ((el = c("[data-inc]"))) { const k = el.dataset.inc; put(D, k, Math.min(+el.dataset.max, Math.max(+el.dataset.min, get(D, k) + +el.dataset.d))); markDirty(); return render(); }
   if ((el = c("[data-preset]"))) { D.plan.days = [...PRESETS[+el.dataset.preset][1]]; markDirty(); return render(); }
+  if ((el = c("[data-ans]"))) { const k = el.dataset.ans, v = document.getElementById("qa-" + k)?.value.trim(); if (!v) return toast("Type an answer first");
+    window.applyrCmd(`answer`, encodeURIComponent(k) + "&a=" + encodeURIComponent(v)); CFG.live.questions = CFG.live.questions.filter(q => q[0] !== k); CFG.live.qtotal--; toast("Saved. Stuck jobs go back in the queue"); return render(); }
   if ((el = c("[data-rm]"))) { D.answers.splice(+el.dataset.rm, 1); markDirty(); return render(); }
   if ((el = c("[data-setsec]"))) { S.setSec = el.dataset.setsec; return render(); }
   if ((el = c("[data-theme-set]"))) { const m = el.dataset.themeSet; if (m === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = m; try { localStorage.setItem("applyr-theme", m); } catch {} return render(); }
@@ -902,9 +918,20 @@ document.addEventListener("click", e => {
       close(){ S.sel = null; },
       settings(){ S.modal = "set"; },
       closemodal(){ S.modal = null; },
-      save(){ CFG = structuredClone(D); S.dirty = false; toast("Setup saved"); },
+      save(){ if (!CFG.live) { CFG = structuredClone(D); S.dirty = false; toast("Setup saved"); return; }
+        const body = {}, P = ["name","email","phone","linkedin","school","degree","grad","auth","sponsor"];
+        if (P.some(k => D.profile[k] !== CFG.profile[k])) body.profile = D.profile;
+        const now = new Set(D.answers.map(x => x[3]).filter(Boolean)), rows = D.answers.filter(x => !x[3] || CFG.answers.some(o => o[3] === x[3] && (o[0] !== x[0] || o[1] !== x[1])));
+        const del = CFG.answers.map(x => x[3]).filter(o => !now.has(o));
+        if (rows.length || del.length) body.answers = {rows: rows.filter(x => x[0]).map(x => [x[0], x[1], x[3] || null]), del};
+        if (D.plan.daily !== CFG.plan.daily) body.daily = D.plan.daily;
+        if (D.plan.easy !== CFG.plan.easy) body.easy_daily = D.plan.easy;
+        fetch("/api/save", {method: "POST", body: JSON.stringify(body)}).then(async res => {
+          if (!res.ok) return toast("Not saved: " + (await res.text()));
+          S.dirty = false; toast(body.daily != null || body.easy_daily != null ? "Saved. Bot restarting with new caps" : "Saved"); live(); }); },
+      reveal(){ fetch("/api/reveal", {method: "POST", headers: {"X-What": el.dataset.what || ""}}); },
       discard(){ D = structuredClone(CFG); S.dirty = false; },
-      addrule(){ D.answers.push(["", "", 0]); markDirty(); },
+      addrule(){ D.answers.push(["", "", "", null]); markDirty(); },
       toast(){ toast(el.dataset.msg); },
       showkey(){ S.showKey = !S.showKey; },
       testkey(){ S.keyOk = true; toast("Key works"); },
@@ -951,14 +978,20 @@ try { const m = localStorage.getItem("applyr-theme") || "dark"; if (m !== "syste
 render();
 </script>
 <script>
+/* native window (app.py): traffic lights drive the real window */
+window.addEventListener("pywebviewready", () => document.documentElement.classList.add("native"));
+document.addEventListener("click", e => { const w = e.target.closest("[data-win]"); if (w && window.pywebview) window.pywebview.api[w.dataset.win](); }, true);
 /* live mode: server.py serves this page and /api/state merges the tracker, the running bot and Gmail */
 window.applyrCmd = (c, id = "") => fetch(`/api/cmd?c=${c}&id=${id}`, {method: "POST"});
 async function live(first){
   let d; try { d = await (await fetch("/api/state")).json(); } catch { return; }
   APPS.splice(0, APPS.length, ...d.apps); PAST.splice(0, PAST.length, ...d.past); QUEUE.splice(0, QUEUE.length, ...d.queue);
-  TODAY = d.today; TODAY_I = d.today_i; if (d.profile) { Object.assign(CFG.profile, d.profile); D = structuredClone(CFG); } if (d.resume) R = d.resume; if (d.gmail) CFG.conn.gmail = true; QN = d.queued; S.running = d.running;
+  TODAY = d.today; TODAY_I = d.today_i; if (d.resume) R = d.resume;
+  const L = d.setup; if (L && !S.dirty) { CFG.live = L; CFG.conn = {linkedin: L.linkedin, gmail: L.gmail};
+    CFG.answers = L.answers.map(([q, a, l]) => [q, a, l, q]); CFG.plan.daily = L.daily; CFG.plan.easy = L.easy_daily; CFG.plan.days = Array(7).fill(L.daily);
+    if (d.profile) Object.assign(CFG.profile, d.profile); D = structuredClone(CFG); } QN = d.queued; S.running = d.running;
   if (first) { S.modal = null; S.enter = true; }
-  if (first || !document.querySelector(".obx,.modal,input:focus")) render();
+  if (first || !(S.dirty || document.querySelector(".obx,.modal,input:focus"))) render();
 }
 if (location.protocol.startsWith("http")) { document.documentElement.classList.add("app"); live(true); setInterval(live, 5000); }
 </script>

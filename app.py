@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Applyr desktop window: runs server.py in a thread and shows it in a frameless native window.
+The window draws its own traffic lights and title bar, so there is no second frame."""
+import threading, webview
+from http.server import ThreadingHTTPServer
+import server
+
+class Api:  # called from the in-app traffic lights
+    def close(self): win.destroy()
+    def minimize(self): win.minimize()
+    def zoom(self): win.toggle_fullscreen()
+
+port = server.CFG.get("port", 8790)
+try:
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), server.H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+except OSError: pass  # a server is already up on this port, use it
+webview.settings["DRAG_REGION_SELECTOR"] = ".bar,.bl,.br,.obt"
+webview.settings["DRAG_REGION_DIRECT_TARGET_ONLY"] = True  # clicks on tabs and buttons stay clicks
+win = webview.create_window("Applyr", f"http://127.0.0.1:{port}", js_api=Api(), frameless=True, easy_drag=False,
+                            width=1300, height=820, min_size=(900, 600), background_color="#0a0a0b")
+webview.start()

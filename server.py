@@ -2,7 +2,7 @@
 """Applyr local server: serves the app and merges three sources into /api/state.
 tracker = your applications markdown, bot = the apply bot's panel API, gmail = the bot's status.json.
 Paths live in applyr.local.json (gitignored), so no personal data or paths ship in the repo."""
-import json, re, hashlib, datetime as dt, pathlib, urllib.request, sys
+import json, re, hashlib, datetime as dt, pathlib, urllib.request, urllib.parse, sys, shutil, subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).parent
@@ -35,6 +35,43 @@ def bot():
     try: return json.load(urllib.request.urlopen(CFG["bot"] + "/api", timeout=3))
     except Exception: return None
 
+P = lambda k: pathlib.Path(CFG[k]) if CFG.get(k) else None
+jload = lambda p, d: json.loads(p.read_text()) if p and p.exists() else d
+
+def setup(b):
+    home = P("bot_home"); sets = jload(home / "settings.json", {}) if home else {}
+    rules = jload(P("answers"), [])
+    qs = sorted((b.get("questions") or {}).items(), key=lambda kv: kv[1].get("ts", ""), reverse=True)
+    today = dt.date.today().isoformat(); res = P("resume_path")
+    return dict(answers=[[x["q"], x["a"], x.get("learned", "")] for x in rules],
+                questions=[[k, v["q"], v.get("co", ""), v.get("guess", "")] for k, v in qs[:40]], qtotal=len(qs),
+                daily=sets.get("daily", b.get("daily", 10)), easy_daily=sets.get("easy_daily", 15),
+                li_loads=jload(P("li_state"), {}).get("loads", {}).get(today, 0), li_cap=80,
+                resume=dict(name=res.name if res else "", ok=bool(res and res.exists()), tailored=len(list((home / "resumes").glob("*.pdf"))) if home else 0),
+                gmail=bool(home and (home / "gmail.json").exists()), linkedin=bool(home and (home / "profile").exists()),
+                ai=bool(P("ai_cli") and P("ai_cli").exists()), data_dir=str(home or ""), bot=bool(b))
+
+def save(body):
+    """merge edits into the files the bot reads. answers merge by original question, so rules the bot learned meanwhile survive."""
+    if "profile" in body:
+        CFG["profile"] = {**(CFG.get("profile") or {}), **body["profile"]}
+        (ROOT / "applyr.local.json").write_text(json.dumps(CFG, indent=1))
+    if "answers" in body:
+        for q, *_ in body["answers"].get("rows", []): re.compile(q)  # rules are regexes; a bad one would crash the bot
+        f = P("answers"); cur = jload(f, []); shutil.copy(f, P("bot_home") / "answers.applyr-backup.json")
+        drop = set(body["answers"].get("del", [])); by = {x["q"]: x for x in cur}
+        for q, a, o in body["answers"].get("rows", []):
+            if o in by: by[o].update(q=q, a=a)
+            elif q: cur.append(dict(q=q, a=a, learned=f"{dt.date.today()} applyr"))
+        f.write_text(json.dumps([x for x in cur if x["q"] not in drop], indent=1, ensure_ascii=False))
+    if "daily" in body or "easy_daily" in body:
+        f = P("bot_home") / "settings.json"; cur = jload(f, {})
+        cur.update({k: max(0, min(int(body[k]), 40)) for k in ("daily", "easy_daily") if k in body}); f.write_text(json.dumps(cur, indent=1))
+        cmd("restart")  # the bot reads its caps at start
+
+def cmd(q):
+    urllib.request.urlopen(urllib.request.Request(CFG["bot"] + "/?" + q, method="POST"), timeout=3)
+
 def state():
     apps = tracker(pathlib.Path(CFG["tracker"]).read_text())
     b = bot() or {}
@@ -56,7 +93,7 @@ def state():
     for a in apps:
         if a["st"] != "you": per[a["at"][:10]] = per.get(a["at"][:10], 0) + 1
     q = [j for j in b.get("jobs", []) if j["status"] == "queued"]
-    return dict(apps=apps, profile=CFG.get("profile"), resume=CFG.get("resume"), gmail=bool(gmail), today=str(today), today_i=today.weekday(), running=bool(b.get("running")), queued=len(q),
+    return dict(setup=setup(b), apps=apps, profile=CFG.get("profile"), resume=CFG.get("resume"), gmail=bool(gmail), today=str(today), today_i=today.weekday(), running=bool(b.get("running")), queued=len(q),
                 queue=[[j["co"], color(j["co"]), j["role"], src(j["url"])] for j in q[:4]],
                 past=[[(today - dt.timedelta(d)).weekday(), per.get(str(today - dt.timedelta(d)), 0)] for d in range(6, 0, -1)])
 
@@ -67,12 +104,23 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/state": return self.send(json.dumps(state(), ensure_ascii=False), "application/json")
         self.send((ROOT / "index.html").read_text(), "text/html; charset=utf-8")
-    def do_POST(self):  # start / pause / show, passed straight to the bot
-        if not self.path.startswith("/api/cmd?"): self.send_response(404); self.end_headers(); return
-        try: urllib.request.urlopen(urllib.request.Request(CFG["bot"] + "/?" + self.path.split("?", 1)[1], method="POST"), timeout=3); self.send("ok", "text/plain")
-        except Exception as e: self.send_response(502); self.end_headers()
+    def do_POST(self):
+        try:
+            if self.path.startswith("/api/cmd?"): cmd(self.path.split("?", 1)[1])  # start, pause, answer: passed straight to the bot
+            elif self.path == "/api/save": save(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            elif self.path == "/api/reveal": subprocess.run(["open", "-R", CFG["resume_path"]] if self.headers.get("X-What") == "resume" else ["open", CFG["bot_home"]])
+            else: self.send_response(404); self.end_headers(); return
+            self.send("ok", "text/plain")
+        except Exception as e:
+            b = str(e)[:200].encode(); self.send_response(400); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
 if __name__ == "__main__":
-    if "--check" in sys.argv:  # smallest self check: the merge runs and finds applications
+    if "--check" in sys.argv:
+        import tempfile  # answers merge: edit, add, delete, and a rule the bot added meanwhile survives
+        t = pathlib.Path(tempfile.mkdtemp()); (t / "a.json").write_text(json.dumps([dict(q="relocate", a="Yes", learned="x"), dict(q="visa", a="No"), dict(q="bot new", a="1")]))
+        keep = dict(CFG); CFG.update(answers=str(t / "a.json"), bot_home=str(t))
+        save({"answers": {"rows": [["relocat", "Yes!", "relocate"], ["remote", "Yes", None]], "del": ["visa"]}})
+        got = json.loads((t / "a.json").read_text()); CFG.clear(); CFG.update(keep)
+        assert [x["q"] for x in got] == ["relocat", "bot new", "remote"] and got[0]["a"] == "Yes!" and got[0]["learned"] == "x", got  # smallest self check: the merge runs and finds applications
         s = state(); assert s["apps"] and len(s["past"]) == 6, "no applications found"; print(len(s["apps"]), "apps,", sum(a["st"] == "you" for a in s["apps"]), "need you, running", s["running"]); sys.exit()
     ThreadingHTTPServer(("127.0.0.1", CFG.get("port", 8790)), H).serve_forever()

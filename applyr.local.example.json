@@ -3,5 +3,16 @@
  "bot": "http://127.0.0.1:8765",
  "port": 8790,
  "resume": "resume.pdf",
- "profile": {"name": "Your Name", "email": "you@example.com", "school": "Your School", "degree": "BS Computer Science", "grad": "May 2028"}
+ "profile": {
+  "name": "Your Name",
+  "email": "you@example.com",
+  "school": "Your School",
+  "degree": "BS Computer Science",
+  "grad": "May 2028"
+ },
+ "answers": "/path/to/answers.json",
+ "li_state": "/path/to/li_state.json",
+ "bot_home": "/path/to/bot/data",
+ "resume_path": "/path/to/resume.pdf",
+ "ai_cli": "/path/to/claude"
 }
