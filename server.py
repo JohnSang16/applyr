@@ -25,7 +25,9 @@ def tracker(md):
         if not date: continue
         co, role = (re.split(r"\s+[—–-]\s+|, ", head.strip(), maxsplit=1) + [""])[:2]
         raw = f("Status").lower()
-        st = "rej" if re.search(r"reject|lapsed|ended|expired|closed", raw) else "oa" if re.search(r"\boa\b|assessment|team matching|interview|codesignal|hackerrank", raw) else "sent"
+        st = ("rej" if re.search(r"reject|lapsed|ended|expired|closed", raw)  # order matters: "oa passed, then rejected" is rejected
+              else "int" if re.search(r"team matching|interview|advanced|completed|passed", raw)
+              else "oa" if re.search(r"\boa\b|assessment|codesignal|hackerrank", raw) else "sent")
         url = (re.search(r"https?://[^\s)]+", f("Posting")) or [""])[0]
         out.append(dict(co=co, role=role or "Intern", at=date[0] + "T12:00", src=src(url), st=st, loc=f("Location") or "Not listed",
                         url=url or "#", ans=[], jd=f("Notes") or "No notes saved.", ev=[], head=norm(head)))
@@ -121,11 +123,14 @@ def state():
         if a and v.get("q"): a["ans"].append([v["q"], v.get("a", ""), 1])
     b = bot() or {}
     gmail = b.get("status") or {}
-    for a in apps:  # gmail verdicts beat the tracker's text
-        g = next((v for v in gmail.values() if norm(v.get("co", "")) == norm(a["co"])), None)
-        if g:
-            a["st"] = {"oa": "oa", "rejected": "rej"}.get(g.get("status"), a["st"])
-            a["ev"] = [[g.get("date", "") + "T09:00", g.get("subject", "Email from " + a["co"])]]
+    for g in gmail.values():
+        # the bot tags emails from body keywords, so newsletters and confirmations get tagged too. the email lands on the timeline of
+        # the latest application at that company; it only changes status when the subject names an assessment and the tracker has nothing newer.
+        d = g.get("date", ""); at = [a for a in apps if norm(a["co"]) == norm(g.get("co", "")) and a["at"][:10] <= (d or "9")]
+        if not at: continue
+        a = max(at, key=lambda x: x["at"]); subj = " ".join((g.get("subject") or "Email").split())
+        a["ev"].append([d + "T09:00", "Email: " + subj])
+        if a["st"] == "sent" and re.search(r"(?i)assessment|codesignal|hackerrank|codility|hirevue|karat|coding challenge|online test", subj): a["st"] = "oa"
     for j in b.get("jobs", []):  # filled jobs handed to you: top companies, logins, captchas, unanswered questions
         if j["status"] != "ready": continue
         n = len(j.get("unans") or [])

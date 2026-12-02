@@ -550,7 +550,7 @@ button.ac:hover .plus{color:var(--fg)}
 
 <script>
 /* ---------- data ---------- */
-const ST = {sent:["Sent","t-sent"], you:["Needs you","t-you"], oa:["Assessment","t-oa"], rej:["Rejected","t-rej"]};
+const ST = {sent:["Sent","t-sent"], you:["Needs you","t-you"], oa:["Assessment","t-oa"], int:["In process","t-oa"], rej:["Closed","t-rej"]};
 let R = "resume.pdf";
 const APPS = [
   {id:1,co:"Soch, Inc",c:"#2f6fed",role:"Angular Developer Intern",at:"2026-12-01T21:31",src:"LinkedIn",st:"sent",loc:"Richmond, VA",url:"https://www.linkedin.com/jobs/",
@@ -644,7 +644,7 @@ function dash(){
   /* most important first: a dated deadline, then applications blocked on you, then undated assessments */
   const rank = a => a.due?.startsWith("Due") ? 0 : a.st === "you" ? 1 : 2;
   const u = urgent().sort((x, y) => rank(x) - rank(y)), nU = u.length + (CFG.conn.gmail ? 0 : 1);
-  const sentN = APPS.length - cnt("you"), replyPct = Math.round((cnt("oa") + cnt("rej")) / Math.max(sentN, 1) * 100);
+  const sentN = APPS.length - cnt("you"), replyPct = Math.round((cnt("oa") + cnt("int") + cnt("rej")) / Math.max(sentN, 1) * 100);
   const act = a => a.st === "oa" ? `Take the ${esc(a.co)} assessment` : `Submit ${esc(a.co)}`;
   const row = (a, top) => `<button class="${top ? "top" : ""}" data-open="${a.id}"><span class="mk" style="background:${a.c}">${a.co[0]}</span><div style="min-width:0"><div class="t">${act(a)}</div><div class="s">${a.st === "you" ? esc(a.wait) : esc(a.role)}</div></div>${rank(a) === 0 ? `<span class="due">${a.due}</span>` : `<span class="tag ${ST[a.st][1]}">${a.st === "you" ? "Ready" : "Open"}</span>`}</button>`;
   const cta = rest ? `<button class="pill-b p" data-act="run">${ic(S.running ? "pause" : "play")}${S.running ? `Running · ${rest} to go` : `Apply to ${rest} more`}</button>` : !left ? `<button class="pill-b" data-act="run">${ic(S.running ? "pause" : "play")}${S.running ? "Pause" : "Keep going"}</button>` : "";
@@ -667,7 +667,7 @@ function dash(){
       <div class="week">${week.map((w, j) => `<div class="c${w[0] === "Today" ? " now" : w[1] >= w[2] ? " met" : ""}" title="${w[0]}: ${w[1]} of ${w[2]}"><i style="height:${Math.max(w[1] / max * 100, 3)}%;--j:${j}"></i><span>${(w[0] === "Today" ? DAYS[TODAY_I] : w[0]).toLowerCase()}</span></div>`).join("")}</div></section>
     <section class="card" style="--i:3"><div class="eyebrow">reply rate<button data-go="all">All applications</button></div>
       <div class="kpi"><b class="tnum">${replyPct}%</b><span>heard back</span></div>
-      <div class="res">${[["oa","Assessments",cnt("oa"),"var(--oa)"],["rej","Rejected",cnt("rej"),"var(--rej)"],["sent","Waiting",cnt("sent"),"var(--box)"],["all","Applied",sentN,"var(--acc)"]].map(([k, l, n, c]) => `<button class="rl" data-go="${k}"><i style="background:${c}"></i>${l}<b class="tnum">${n}</b></button>`).join("")}</div></section>
+      <div class="res">${[["int","In process",cnt("int"),"var(--sent)"],["oa","Assessments",cnt("oa"),"var(--oa)"],["rej","Closed",cnt("rej"),"var(--rej)"],["sent","Waiting",cnt("sent"),"var(--box)"],["all","Applied",sentN,"var(--acc)"]].map(([k, l, n, c]) => `<button class="rl" data-go="${k}"><i style="background:${c}"></i>${l}<b class="tnum">${n}</b></button>`).join("")}</div></section>
   </div>`;
 }
 
@@ -678,7 +678,7 @@ function rows(){
 }
 function apps(){
   const list = rows();
-  const F = [["all","All"],["you","Needs you"],["oa","Assessments"],["rej","Rejected"],["sent","Sent"]];
+  const F = [["all","All"],["you","Needs you"],["oa","Assessments"],["int","In process"],["rej","Closed"],["sent","Sent"]];
   return `<div class="apps${S.sel ? " open" : ""}"><div class="main">
     <div class="tool"><div class="chips">${F.map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${S.f === k}">${l}<i class="tnum">${cnt(k)}</i></button>`).join("")}</div>
       <label class="find">${ic("search", ' style="width:13px;height:13px"')}<input id="q" value="${esc(S.q)}" placeholder="Search company or role" aria-label="Search"><kbd>/</kbd></label></div>
