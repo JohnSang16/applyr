@@ -564,7 +564,7 @@ button.ac:hover .plus{color:var(--fg)}
 
 <div class="win" id="win">
   <header class="bar">
-    <div class="bl"><div class="lights"><b data-win="close" title="Close"></b><b data-win="minimize" title="Minimize"></b><b data-win="zoom" title="Full screen"></b></div><div class="logo"><img class="brandimg" src="/logo.png" alt="" aria-hidden="true"><span>Applyr</span></div></div>
+    <div class="bl"><div class="lights"><b data-win="close" title="Close"></b><b data-win="minimize" title="Minimize"></b><b data-win="zoom" title="Full screen"></b></div><div class="logo"><img class="brandimg" src="logo.png" alt="" aria-hidden="true"><span>Applyr</span></div></div>
     <nav class="tabs" aria-label="Main" id="tabs"></nav>
     <div class="br"><button class="run" id="run" data-act="run"></button><button class="rb" id="rb" data-act="restartbot" title="Restart the bot" aria-label="Restart the bot"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button class="gear" data-act="settings" aria-label="Settings"><svg class="i" style="width:17px;height:17px"><use href="#i-gear"/></svg></button></div>
   </header>
@@ -879,14 +879,14 @@ function onboarding(){
     <div class="sumg">${[["target","Roles",`${D.targets.roles.length} types · ${D.targets.seasons.join(", ") || "none"}`],["pin","Locations",D.targets.locs.join(", ")],["eye","Top companies",D.plan.review ? "Wait for your review" : "Sent automatically"],["mail","Replies",CFG.conn.gmail ? "Tracked from Gmail" : "Connect Gmail in Setup"]].map(([i, l, v]) => `<div>${ic(i)}<small>${l}</small><b>${esc(v)}</b></div>`).join("")}</div>
     <div class="btns"><button class="b p go" id="obgo" data-act="obrun">${ic("play")}Start first run now</button><button class="link" data-act="obnext">Go to dashboard</button></div>`; }
   if (k === "welcome") { const l = LOG.map(([t, j, st, w]) => `<p class="${w ? "w" : ""}"><span>${t}</span><span>${j}</span><span>${st}</span></p>`).join("");
-    return `<div class="obx isw" role="dialog" aria-modal="true" aria-label="Welcome to Applyr"><div class="obt"><div class="logo"><img class="brandimg" src="/logo.png" alt="" aria-hidden="true"><span>Applyr</span></div><button class="b q" data-act="obskip">Set up later</button></div>
+    return `<div class="obx isw" role="dialog" aria-modal="true" aria-label="Welcome to Applyr"><div class="obt"><div class="logo"><img class="brandimg" src="logo.png" alt="" aria-hidden="true"><span>Applyr</span></div><button class="b q" data-act="obskip">Set up later</button></div>
       <div class="wel"><div class="log" aria-hidden="true"><div>${l + l}</div></div>
         <div class="wc"><div class="eye2" style="--i:0"><i></i>20:00 · tonight's run</div><h1 style="--i:1">Apply while<br>you <em>sleep.</em></h1>
           <p class="sub" style="--i:2">Applyr fills every internship application from your resume.</p>
           <div class="proof" style="--i:3"><span>Every application saved</span><span>You approve top companies</span><span>Open source</span></div>
           <button class="pill-b p" id="obgo" data-act="welgo" style="--i:4">${ic("upload")}Upload my resume</button></div></div></div>`; }
   return `<div class="obx" role="dialog" aria-modal="true" aria-label="Set up Applyr"><div class="pb"><i id="pbi" style="width:${S.pbW}%"></i></div>
-    <div class="obt">${S.ob > 0 && k !== "done" ? `<button class="x" data-act="obback" aria-label="Back">${ic("back")}</button>` : `<div class="logo"><img class="brandimg" src="/logo.png" alt="" aria-hidden="true"><span>Applyr</span></div>`}${k === "welcome" ? `<button class="b q" data-act="obskip">Set up later</button>` : ""}</div>
+    <div class="obt">${S.ob > 0 && k !== "done" ? `<button class="x" data-act="obback" aria-label="Back">${ic("back")}</button>` : `<div class="logo"><img class="brandimg" src="logo.png" alt="" aria-hidden="true"><span>Applyr</span></div>`}${k === "welcome" ? `<button class="b q" data-act="obskip">Set up later</button>` : ""}</div>
     <div class="obs"><div class="obc ${S.obAnim || ""}">${body.replace("<!--r-->", '<div class="obr">')}</div></div></div></div>`;
 }
 const LOG = [["20:02:14","stripe · software engineer intern","sent"],["20:03:01","ramp · frontend engineer intern","sent"],["20:03:48","duolingo · swe intern","sent"],["20:04:30","coinbase · swe intern","needs you",1],["20:05:12","figma · software engineer intern","sent"],["20:05:57","notion · product engineer intern","sent"],["20:06:40","airbnb · swe intern","sent"],["20:07:22","datadog · software engineer intern","sent"],["20:08:09","robinhood · swe intern","sent"],["20:08:51","palantir · forward deployed intern","needs you",1],["20:09:33","cloudflare · systems engineer intern","sent"],["20:10:18","snowflake · swe intern","sent"]];

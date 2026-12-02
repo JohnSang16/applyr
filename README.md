@@ -1,36 +1,135 @@
-# Applyr
+<div align="center">
+  <img src="logo.png" width="88" alt="Applyr logo">
+  <h1>Applyr</h1>
+  <p><b>See every internship you applied to, and only touch the ones that need you.</b></p>
+  <p>A desktop dashboard for your auto apply bot. It runs on your computer and nowhere else.</p>
 
-A local, open source dashboard for auto applying to internships. It shows every application you sent, what is waiting on you, and replies from Gmail, and starts or pauses your apply bot.
+  ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
+  ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
+  ![Local only](https://img.shields.io/badge/data-stays%20on%20your%20computer-7d8eff)
+</div>
 
-Nothing leaves your computer. There is no Applyr server.
+<br>
 
-![An inbox full of application confirmations from one afternoon of Applyr running](docs/inbox.png)
+![The Applyr dashboard: today's goal, what the bot is filling right now, and what needs you](docs/dashboard.png)
 
-## Run
+## Why Applyr
 
-```
-cp applyr.local.example.json applyr.local.json   # point it at your tracker, bot and data files
+Applying to internships at volume means filling the same form a hundred times, then losing track of where you applied. Bots can do the filling. What they can't do is tell you what happened.
+
+Applyr is the window on top of your bot. Open it and you know three things right away: how many you sent today, which ones are stuck on you, and who wrote back.
+
+![An inbox full of application confirmations from one afternoon of Applyr's bot running](docs/inbox.png)
+<sub>One afternoon, one inbox.</sub>
+
+## What you get
+
+- **One list of every application.** Company, role, date, status, the exact resume you sent and every answer on the form.
+- **A short "needs you" queue.** Only the jobs the bot could not finish: an account to create, a question it could not answer, an assessment with a due date.
+- **Replies from Gmail, sorted for you.** Assessments and rejections show up on the right application without you opening your inbox.
+- **You approve the big ones.** Jobs at top companies get filled but never submitted. You read them over and press submit yourself.
+- **Answers that get learned.** Answer a stuck question once and every job waiting on it goes back in line.
+- **A daily target and hard limits.** Pick how many to send each day. Safety caps, like LinkedIn page loads per day, are shown but can't be raised from the app.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/application.png" alt="An application with the resume and every answer that was sent"><br><sub>Every application keeps the resume and answers that were sent.</sub></td>
+    <td width="50%"><img src="docs/setup.png" alt="Setup: profile, resume, job targets, daily plan and saved answers"><br><sub>Setup holds what the bot fills in, in one place.</sub></td>
+  </tr>
+</table>
+
+## Quick start
+
+**1. Try the demo (no install).** Download the repo and open `index.html` in your browser. It runs on sample data, so you can click through everything first.
+
+**2. Install the app** (macOS, Python 3.10 or newer):
+
+```bash
+git clone https://github.com/JohnSang16/applyr.git
+cd applyr
 python3 -m venv .venv && .venv/bin/pip install pywebview
-./applyr                                          # opens the native window (server runs inside it on :8790)
-python3 server.py --check                         # self check: data merge and answer saving
+cp applyr.local.example.json applyr.local.json
 ```
 
-`python3 server.py` alone serves the same UI to any browser.
+**3. Point it at your data.** Open `applyr.local.json` and set `tracker` to your applications file (format below) and `bot` to your bot's address. Every path stays on your computer; the file is gitignored.
+
+**4. Open it.**
+
+```bash
+./applyr
+```
+
+Prefer a browser? `python3 server.py` serves the same app at `http://127.0.0.1:8790`.
+
+> [!IMPORTANT]
+> Applyr is the dashboard. It does not include an apply bot yet. It works with any bot that answers the two requests described in [Connect your bot](#connect-your-bot).
+
+## Connect your bot
+
+Your bot needs to answer two requests on its own local port:
+
+| Request | What it does |
+| --- | --- |
+| `GET /api` | Returns `{"jobs": [...], "running": true}`. Each job has `id`, `co`, `role`, `url` and a `status` of `queued`, `filling`, `ready`, `stuck` or `submitted`. |
+| `POST /?start`, `/?pause`, `/?restart` | Starts, pauses or restarts the bot. `/?show&id=` brings that job's tab to the front. |
+
+Jobs marked `ready` or `stuck` land in "needs you". The job marked `filling` shows live on the dashboard.
+
+## FAQ
+
+**Does anything leave my computer?**
+No. There is no Applyr server or account. The app reads files on your machine and talks to a bot on `127.0.0.1`.
+
+**Will this get my LinkedIn account flagged?**
+Automating LinkedIn breaks its terms, and accounts do get flagged. Applyr shows a daily page load cap and won't let the app raise it, but the risk is yours. Keep the caps low.
+
+**Does it submit to top companies on its own?**
+No. Those get filled and wait for you to review and submit.
+
+**Windows or Linux?**
+The desktop window is macOS only for now. `python3 server.py` runs the same dashboard in any browser.
 
 ## How it works
 
-`server.py` merges these sources into `/api/state`:
+`server.py` merges these sources into one `/api/state` that `index.html` draws:
 
-- **tracker**: a markdown log of submitted applications (`## Company, Role` blocks with `Applied`, `Status`, `Location`, `Posting` fields), the source of truth for status
-- **hub** (optional): an HTML page with a `const APPLICATIONS = [...]` array, which adds the full job description and the exact resume sent
-- **ai answers** (optional): a JSON log of answers the AI wrote, attached to the application they went into
-- **bot**: the apply bot's local API (`/api`), whose filled jobs waiting on you show up under Needs you; Run sends `start` and `pause`
-- **gmail**: assessment and rejection verdicts the bot reads from your inbox
+- **tracker**: a markdown log of submitted applications, the source of truth for status. Each one is a `## Company, Role` block with `Applied`, `Status`, `Location` and `Posting` fields.
+- **bot**: your bot's local API. Jobs waiting on you show under "needs you". Start and Pause go to it.
+- **gmail**: assessment and rejection verdicts your bot reads from your inbox.
+- **hub** (optional): an HTML page with a `const APPLICATIONS = [...]` array, which adds the full job description and the exact resume sent.
+- **ai answers** (optional): a JSON log of answers an AI wrote, attached to the application they went into and marked in the app.
 
-`index.html` is the whole UI. Opened as a plain file it runs on demo data.
+Setup reads and writes the files the bot uses. Saved answers merge by question and back up the file first, so rules the bot learns in the meantime survive. Daily caps are saved to `settings.json` and restart the bot.
 
-Setup reads and writes what the bot uses: saved answers (edits merge by question and back up the file first, so rules the bot learns meanwhile survive), the questions waiting on you (answering one goes through the bot, which requeues the jobs stuck on it), and the daily caps in `settings.json` (saving restarts the bot). Hard safety limits, like 80 LinkedIn page loads a day, are shown but can't be raised from the app.
+`app.py` opens `index.html` in a native window with pywebview and runs the server inside it. If macOS kills the window's web process (low memory, waking from sleep) the page reloads on its own.
 
-**Start applying** starts the main bot and, between 9am and 10pm, the LinkedIn Easy Apply script (opening its signed in Chrome if needed). Pause stops both right away; the job in progress finishes without submitting. The restart button restarts the bot through its own API, or through its launchd job when the bot isn't answering at all.
+### Configuration
 
-Job targets are not wired to the bot yet.
+All settings live in `applyr.local.json`. Start from `applyr.local.example.json`.
+
+| Key | Required | What it is |
+| --- | --- | --- |
+| `tracker` | yes | Your applications markdown file |
+| `bot` | yes | Your bot's local address, like `http://127.0.0.1:8765` |
+| `port` | no | Port for the dashboard, default `8790` |
+| `profile`, `resume_path` | no | Shown and edited in Setup |
+| `answers` | no | Saved answers file the bot reads |
+| `hub`, `ai_answers` | no | Extra detail for each application |
+| `bot_launchd` | no | launchd label used to restart a bot that stopped answering |
+| `li_script`, `li_chrome`, `li_log`, `li_hours` | no | Optional LinkedIn Easy Apply script, its signed in Chrome profile, log, and the hours it may run |
+
+### Check your setup
+
+```bash
+python3 server.py --check
+```
+
+Runs the data merge and answer saving against your files and prints what it found.
+
+## Contributing
+
+Issues and pull requests are welcome. The whole UI is one file, `index.html`, and the server is one file, `server.py`, with no build step.
+
+## Disclaimer
+
+Applyr is for managing your own job applications. You are responsible for following each site's terms of service. Review what gets sent in your name.
