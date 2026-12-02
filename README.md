@@ -4,6 +4,8 @@ A local, open source dashboard for auto applying to internships. It shows every 
 
 Nothing leaves your computer. There is no Applyr server.
 
+![An inbox full of application confirmations from one afternoon of Applyr running](docs/inbox.png)
+
 ## Run
 
 ```
