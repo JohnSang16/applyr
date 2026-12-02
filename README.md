@@ -29,4 +29,6 @@ python3 server.py --check                         # self check: data merge and a
 
 Setup reads and writes what the bot uses: saved answers (edits merge by question and back up the file first, so rules the bot learns meanwhile survive), the questions waiting on you (answering one goes through the bot, which requeues the jobs stuck on it), and the daily caps in `settings.json` (saving restarts the bot). Hard safety limits, like 80 LinkedIn page loads a day, are shown but can't be raised from the app.
 
+**Start applying** starts the main bot and, between 9am and 10pm, the LinkedIn Easy Apply script (opening its signed in Chrome if needed). Pause stops both right away; the job in progress finishes without submitting. The restart button restarts the bot through its own API, or through its launchd job when the bot isn't answering at all.
+
 Job targets are not wired to the bot yet.

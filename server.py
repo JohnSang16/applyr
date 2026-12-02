@@ -2,7 +2,7 @@
 """Applyr local server: serves the app and merges three sources into /api/state.
 tracker = your applications markdown, bot = the apply bot's panel API, gmail = the bot's status.json.
 Paths live in applyr.local.json (gitignored), so no personal data or paths ship in the repo."""
-import json, re, hashlib, datetime as dt, pathlib, urllib.request, urllib.parse, sys, shutil, subprocess
+import json, os, re, hashlib, datetime as dt, pathlib, urllib.request, urllib.parse, sys, shutil, subprocess, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).parent
@@ -94,6 +94,39 @@ def save(body):
         cur.update({k: max(0, min(int(body[k]), 40)) for k in ("daily", "easy_daily") if k in body}); f.write_text(json.dumps(cur, indent=1))
         cmd("restart")  # the bot reads its caps at start
 
+# ---- one Run for both bots: the main bot (Simplify list + Instagram stories) and LinkedIn Easy Apply ----
+LI = {"p": None}
+def li_alive():
+    if LI["p"] and LI["p"].poll() is None: return True
+    return subprocess.run(["pgrep", "-f", CFG.get("li_script") or "li_easy.py"], capture_output=True).returncode == 0  # started by hand counts too
+
+def li_start():
+    if not CFG.get("li_script") or li_alive(): return
+    h = CFG.get("li_hours", [9, 22])
+    if not h[0] <= dt.datetime.now().hour < h[1]: return  # the script refuses outside these hours anyway
+    try: urllib.request.urlopen("http://localhost:9222/json/version", timeout=2)
+    except Exception:  # its signed-in chrome isn't up: start it with the debug port the script attaches to
+        subprocess.run(["open", "-na", "Google Chrome", "--args", "--remote-debugging-port=9222", "--user-data-dir=" + CFG["li_chrome"]])
+        for _ in range(20):
+            try: urllib.request.urlopen("http://localhost:9222/json/version", timeout=1); break
+            except Exception: __import__("time").sleep(1)
+    LI["p"] = subprocess.Popen([CFG["bot_python"], CFG["li_script"]], cwd=CFG["bot_dir"], stdout=open(CFG["li_log"], "a"), stderr=subprocess.STDOUT)
+
+def li_stop():
+    if LI["p"] and LI["p"].poll() is None: LI["p"].terminate()
+    subprocess.run(["pkill", "-f", CFG.get("li_script") or "li_easy.py"])
+
+def run(on):
+    cmd("start" if on else "pause")  # raises if the main bot is down, so the UI can say so
+    threading.Thread(target=li_start if on else li_stop, daemon=True).start()  # chrome can take a few seconds
+
+def restart():
+    """always gets the backend back: restart through the bot if it answers, else kick its launchd job."""
+    li_stop()
+    try: cmd("restart")
+    except Exception:
+        if CFG.get("bot_launchd"): subprocess.run(["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/{CFG['bot_launchd']}"])
+
 def cmd(q):
     urllib.request.urlopen(urllib.request.Request(CFG["bot"] + "/?" + q, method="POST"), timeout=3)
 
@@ -143,7 +176,8 @@ def state():
     for a in apps:
         if a["st"] != "you": per[a["at"][:10]] = per.get(a["at"][:10], 0) + 1
     q = [j for j in b.get("jobs", []) if j["status"] == "queued"]
-    return dict(setup=setup(b), apps=apps, profile=CFG.get("profile"), resume=CFG.get("resume"), gmail=bool(gmail), today=str(today), today_i=today.weekday(), running=bool(b.get("running")), queued=len(q),
+    li = jload(P("li_state"), {})
+    return dict(li=dict(running=li_alive(), today=li.get("easy", {}).get(str(today), 0)), setup=setup(b), apps=apps, profile=CFG.get("profile"), resume=CFG.get("resume"), gmail=bool(gmail), today=str(today), today_i=today.weekday(), running=bool(b.get("running")), queued=len(q),
                 queue=[[j["co"], color(j["co"]), j["role"], src(j["url"])] for j in q[:4]],
                 past=[[(today - dt.timedelta(d)).weekday(), per.get(str(today - dt.timedelta(d)), 0)] for d in range(6, 0, -1)])
 
@@ -156,7 +190,9 @@ class H(BaseHTTPRequestHandler):
         self.send((ROOT / "index.html").read_text(), "text/html; charset=utf-8")
     def do_POST(self):
         try:
-            if self.path.startswith("/api/cmd?"): cmd(self.path.split("?", 1)[1])  # start, pause, answer: passed straight to the bot
+            if self.path in ("/api/run?on=1", "/api/run?on=0"): run(self.path.endswith("1"))
+            elif self.path == "/api/restart": restart()
+            elif self.path.startswith("/api/cmd?"): cmd(self.path.split("?", 1)[1])  # start, pause, answer: passed straight to the bot
             elif self.path == "/api/save": save(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
             elif self.path == "/api/reveal": subprocess.run(["open", "-R", CFG["resume_path"]] if self.headers.get("X-What") == "resume" else ["open", CFG["bot_home"]])
             else: self.send_response(404); self.end_headers(); return

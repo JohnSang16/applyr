@@ -16,5 +16,15 @@
  "resume_path": "/path/to/resume.pdf",
  "ai_cli": "/path/to/claude",
  "hub": "/path/to/internship-hub/index.html (optional)",
- "ai_answers": "/path/to/ai_answers.json (optional)"
+ "ai_answers": "/path/to/ai_answers.json (optional)",
+ "bot_python": "/path/to/bot/.venv/bin/python",
+ "bot_dir": "/path/the/bot/runs/from",
+ "li_script": "path/to/li_easy.py (optional)",
+ "li_chrome": "/path/to/signed-in/chrome/profile",
+ "li_log": "/path/to/li_easy.log",
+ "bot_launchd": "launchd label that keeps the bot alive (optional)",
+ "li_hours": [
+  9,
+  22
+ ]
 }

@@ -99,11 +99,20 @@ html.app .view{height:calc(100dvh - 57px);min-height:0}
 .tabs button[aria-current="page"] .n{color:inherit;opacity:.6}
 .tabs .n{font-size:11px;color:var(--faint);font-weight:500}
 .tabs .dot{width:6px;height:6px;border-radius:50%;background:var(--you)}
-.run{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 13px 6px 11px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap;margin-right:4px}
-.run:hover{border-color:var(--box);color:var(--fg)}
-.run i{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
-.run.on{color:var(--fg)}
-.run.on i{background:var(--sent);box-shadow:0 0 0 3px var(--sent-bg);animation:breathe 1.8s ease-in-out infinite}
+.run{display:flex;align-items:center;gap:8px;border:0;background:var(--acc);color:var(--acc-fg);border-radius:999px;padding:8px 16px 8px 13px;font-size:13.5px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px -8px rgba(var(--glow),.9);transition:transform .15s,filter .15s}
+.run:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.run svg{width:13px;height:13px}
+.run i{display:none;width:8px;height:8px;border-radius:50%;flex:none}
+.run.on{background:var(--sent-bg);color:var(--sent);box-shadow:inset 0 0 0 1px rgba(106,211,160,.35)}
+.run.off{background:var(--rej-bg);color:var(--rej);box-shadow:inset 0 0 0 1px rgba(255,107,94,.35)}
+.run.on i,.run.off i{display:block}
+.run.off i{background:var(--rej)}
+.run.on i{background:var(--sent);box-shadow:0 0 0 3px rgba(106,211,160,.18);animation:breathe2 1.8s ease-in-out infinite}
+.rb{width:34px;height:34px;border:0;border-radius:999px;background:none;color:var(--mut);display:grid;place-items:center}
+.rb:hover{background:var(--hov);color:var(--fg)}
+.rb svg{width:15px;height:15px}
+.rb.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .gear{border:0;background:none;color:var(--mut);padding:6px;border-radius:7px;display:grid}
 .gear:hover{background:var(--hov);color:var(--fg)}
 .view{height:min(640px,calc(100dvh - 110px));min-height:560px;position:relative}
@@ -541,7 +550,7 @@ button.ac:hover .plus{color:var(--fg)}
   <header class="bar">
     <div class="bl"><div class="lights"><b data-win="close" title="Close"></b><b data-win="minimize" title="Minimize"></b><b data-win="zoom" title="Full screen"></b></div><div class="logo"><span class="mk" aria-hidden="true">A</span><span>Applyr</span></div></div>
     <nav class="tabs" aria-label="Main" id="tabs"></nav>
-    <div class="br"><button class="run" id="run" data-act="run"></button><button class="gear" data-act="settings" aria-label="Settings"><svg class="i" style="width:17px;height:17px"><use href="#i-gear"/></svg></button></div>
+    <div class="br"><button class="run" id="run" data-act="run"></button><button class="rb" id="rb" data-act="restartbot" title="Restart the bot" aria-label="Restart the bot"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button class="gear" data-act="settings" aria-label="Settings"><svg class="i" style="width:17px;height:17px"><use href="#i-gear"/></svg></button></div>
   </header>
   <div class="view" id="view"></div>
   <div id="overlay"></div>
@@ -631,9 +640,10 @@ function bar(){
   const left = Math.max(goalToday() - sentToday(), 0), r = $("#run");
   r.className = "run" + (S.running ? " on" : "");
   r.title = `${S.running ? "Pause" : "Start"} run. LinkedIn: ${CFG.app.loads - 15} of ${CFG.app.loads} page loads left today.`;
-  const off = CFG.live && !CFG.live.bot;  /* the bot restarts itself after a crash; say so instead of a dead Idle button */
-  if (off) r.title = "The bot isn't answering. Its keep alive script restarts it within a minute.";
-  r.innerHTML = `<i></i><span>${off ? "Bot offline" : S.running ? `Running · ${left} left` : "Idle"}</span>`;
+  const off = CFG.live && !CFG.live.bot, li = CFG.liRun ? " + LinkedIn" : "";
+  r.className = "run" + (off ? " off" : S.running ? " on" : "");
+  r.title = off ? "The bot isn't answering. Click to restart it." : S.running ? "Pause both bots. The job in progress finishes first, nothing gets submitted while paused." : "Start the main bot (Simplify list and Instagram stories) and LinkedIn Easy Apply.";
+  r.innerHTML = off ? `<i></i><span>Bot offline · restart</span>` : S.running ? `<i></i><span>Applying${li} · ${left} left</span>${ic("pause")}` : `${ic("play")}<span>Start applying</span>`;
 }
 
 /* ---------- dashboard ---------- */
@@ -795,7 +805,7 @@ function settings(){
    pace Duolingo + Uxcel, AI key OpenAI Platform + Braintrust, accounts Delphi, done Laravel Cloud */
 const OB = ["welcome","resume","details","roles","where","pace","key","accounts","done"];
 const paceNote = () => `That's ${D.plan.days.reduce((a, b) => a + b, 0)} a week. Fine tune any single day later in Setup.`;
-const SEASONS = [["Summer 2027","Internship"],["Fall 2027","Co-op"],["New grad 2028","Full time"]];
+const SEASONS = [["Spring 2027","Internship"],["Summer 2027","Internship"],["Fall 2027","Internship or co-op"],["Winter 2028","Co-op"],["Summer 2028","Internship"],["New grad 2028","Full time"]];
 const obReady = () => ({resume:S.parsed, roles:D.targets.roles.length > 0 && D.targets.seasons.length > 0, where:D.targets.locs.length > 0})[OB[S.ob]] ?? true;
 const pk = k => o => { const on = get(D, k).includes(o); return `<button class="pk" data-pick="${k}" data-v="${esc(o)}" aria-pressed="${on}">${ic("check")}${esc(o)}</button>`; };
 const slide = (k, opts, cur, cls = "") => { const i = Math.max(0, opts.findIndex(o => o[0] === cur));
@@ -913,7 +923,12 @@ document.addEventListener("click", e => {
     const a = el.dataset.act;
     if (a === "closemodal" && t !== el && el.classList.contains("scrim")) return; /* clicks inside the dialog don't close it */
     ({
-      run(){ S.running = !S.running; toast(S.running ? "Run started" : "Run paused"); window.applyrCmd?.(S.running ? "start" : "pause"); },
+      run(){ if (CFG.live && !CFG.live.bot) return this.restartbot();
+        S.running = !S.running; toast(S.running ? "Started. LinkedIn joins if it's between 9am and 10pm" : "Paused. The job in progress finishes, nothing gets submitted");
+        if (CFG.live) fetch(`/api/run?on=${S.running ? 1 : 0}`, {method: "POST"}).then(res => { if (!res.ok) { S.running = false; toast("Bot isn't answering yet. Try again in a few seconds, or press restart"); render(); } else setTimeout(live, 1500); }); },
+      restartbot(){ if (!CFG.live) return toast("Restarted");
+        $("#rb").classList.add("spin"); toast("Restarting the bot, back in about 20 seconds");
+        fetch("/api/restart", {method: "POST"}).finally(() => setTimeout(() => { $("#rb")?.classList.remove("spin"); live(); }, 20000)); },
       gmail(){ CFG.conn.gmail = D.conn.gmail = true; S.flash = "gmail"; buzz(12); toast("Gmail connected"); },
       li(){ CFG.conn.linkedin = D.conn.linkedin = true; S.flash = "li"; buzz(12); toast("Signed in to LinkedIn"); },
       sort(){ S.asc = !S.asc; },
@@ -989,7 +1004,7 @@ window.applyrCmd = (c, id = "") => fetch(`/api/cmd?c=${c}&id=${id}`, {method: "P
 async function live(first){
   let d; try { d = await (await fetch("/api/state")).json(); } catch { return; }
   APPS.splice(0, APPS.length, ...d.apps); PAST.splice(0, PAST.length, ...d.past); QUEUE.splice(0, QUEUE.length, ...d.queue);
-  TODAY = d.today; TODAY_I = d.today_i; if (d.resume) R = d.resume;
+  TODAY = d.today; TODAY_I = d.today_i; if (d.resume) R = d.resume; CFG.liRun = d.li?.running;
   const L = d.setup; if (L && !S.dirty) { CFG.live = L; CFG.conn = {linkedin: L.linkedin, gmail: L.gmail};
     CFG.answers = L.answers.map(([q, a, l]) => [q, a, l, q]); CFG.plan.daily = L.daily; CFG.plan.easy = L.easy_daily; CFG.plan.days = Array(7).fill(L.daily);
     if (d.profile) Object.assign(CFG.profile, d.profile); D = structuredClone(CFG); } QN = d.queued; S.running = d.running;
