@@ -1,0 +1,7 @@
+{
+ "tracker": "/path/to/applications-submitted.md",
+ "bot": "http://127.0.0.1:8765",
+ "port": 8790,
+ "resume": "resume.pdf",
+ "profile": {"name": "Your Name", "email": "you@example.com", "school": "Your School", "degree": "BS Computer Science", "grad": "May 2028"}
+}
