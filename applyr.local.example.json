@@ -26,5 +26,6 @@
  "li_hours": [
   9,
   22
- ]
+ ],
+ "bot_log": "/path/to/bot/app.log (optional, for live steps)"
 }

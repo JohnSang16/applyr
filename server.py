@@ -130,6 +130,38 @@ def restart():
 def cmd(q):
     urllib.request.urlopen(urllib.request.Request(CFG["bot"] + "/?" + q, method="POST"), timeout=3)
 
+STEPS = [  # bot log line -> what a person would call it
+    (r"^step ", "Opened the posting"), (r"entry click True", "Clicked apply"), (r"autofill triggered True", "Simplify is autofilling"),
+    (r"resume uploaded", "Uploaded your resume"), (r"workday account created", "Made a Workday account"), (r"gaps (re-)?answered (\d+)", None),
+    (r"next click True", "Next page"), (r"submit confirmed True", "Submitted"), (r"same page, same gaps", "Stuck, handing it to you"),
+    (r"legal question, no rule", "Legal question, saving it for you")]
+
+def tail(path, n=16000):
+    if not path or not path.exists(): return []
+    with path.open("rb") as f:
+        f.seek(max(0, path.stat().st_size - n)); return f.read().decode(errors="ignore").splitlines()
+
+def human(line):
+    line = line.strip()
+    for pat, say in STEPS:
+        m = re.search(pat, line)
+        if m: return say or (f"Answered {m.group(2)} question{'s' * (m.group(2) != '1')}" if m.group(2) != "0" else None)
+    return None
+
+def now(b):
+    """what each bot is doing this second: the job it's filling and its last few steps from the log"""
+    out = []
+    for j in [x for x in b.get("jobs", []) if x["status"] == "filling"][:1]:
+        lines = tail(P("bot_log")); i = max((k for k, l in enumerate(lines) if l.startswith("step ")), default=len(lines))
+        steps = [h for h in map(human, lines[i:]) if h]
+        out.append(dict(bot="main", co=j["co"] or "Unknown", role=j["role"], src=src(j["url"]), since=j.get("t") or 0, steps=list(dict.fromkeys(steps))[-3:]))
+    if li_alive():
+        lines = tail(P("li_log"), 6000); fit = [l for l in lines if "fits:" in l]
+        if fit:
+            co, role, *_ = (fit[-1].split("fits:", 1)[1].split(" | ") + ["", ""])
+            out.append(dict(bot="linkedin", co=co.strip(), role=role.strip(), src="LinkedIn", since=0, steps=["Filling Easy Apply"]))
+    return out
+
 def state():
     apps = tracker(pathlib.Path(CFG["tracker"]).read_text())
     by = {a["head"]: a for a in apps}  # "## Company, Role" headings: commas can sit inside either part, so match on the whole heading
@@ -167,7 +199,7 @@ def state():
     for j in b.get("jobs", []):  # filled jobs handed to you: top companies, logins, captchas, unanswered questions
         if j["status"] != "ready": continue
         n = len(j.get("unans") or [])
-        wait = "Filled and ready. Top company, so you press submit." if j.get("big") or j.get("priority") else f"{n} question{'s' * (n != 1)} need you" if n else "Handed to you: login, captcha or Workday"
+        wait = "Filled and ready. Top company, so you press submit." if j.get("big") or j.get("priority") else f"{n} question{'s' * (n != 1)} need{'s' * (n == 1)} you" if n else "Handed to you: login, captcha or Workday"
         apps.append(dict(co=j["co"] or "Unknown", role=j["role"] or "Intern", at=(dt.datetime.fromtimestamp(j["t"]) if j.get("t") else dt.datetime.now()).strftime("%Y-%m-%dT%H:%M"),
                          src=src(j["url"]), st="you", loc=j.get("loc") or "Not listed", url=j["url"], ans=[[q, "No saved answer yet"] for q in (j.get("unans") or [])],
                          jd=(j.get("jd") or "")[:4000], wait=wait, bot_id=j["id"]))
@@ -177,7 +209,7 @@ def state():
         if a["st"] != "you": per[a["at"][:10]] = per.get(a["at"][:10], 0) + 1
     q = [j for j in b.get("jobs", []) if j["status"] == "queued"]
     li = jload(P("li_state"), {})
-    return dict(li=dict(running=li_alive(), today=li.get("easy", {}).get(str(today), 0)), setup=setup(b), apps=apps, profile=CFG.get("profile"), resume=CFG.get("resume"), gmail=bool(gmail), today=str(today), today_i=today.weekday(), running=bool(b.get("running")), queued=len(q),
+    return dict(now=now(b), li=dict(running=li_alive(), today=li.get("easy", {}).get(str(today), 0)), setup=setup(b), apps=apps, profile=CFG.get("profile"), resume=CFG.get("resume"), gmail=bool(gmail), today=str(today), today_i=today.weekday(), running=bool(b.get("running")), queued=len(q),
                 queue=[[j["co"], color(j["co"]), j["role"], src(j["url"])] for j in q[:4]],
                 past=[[(today - dt.timedelta(d)).weekday(), per.get(str(today - dt.timedelta(d)), 0)] for d in range(6, 0, -1)])
 
