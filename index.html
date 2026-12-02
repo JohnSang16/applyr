@@ -631,7 +631,9 @@ function bar(){
   const left = Math.max(goalToday() - sentToday(), 0), r = $("#run");
   r.className = "run" + (S.running ? " on" : "");
   r.title = `${S.running ? "Pause" : "Start"} run. LinkedIn: ${CFG.app.loads - 15} of ${CFG.app.loads} page loads left today.`;
-  r.innerHTML = `<i></i><span>${S.running ? `Running · ${left} left` : "Idle"}</span>`;
+  const off = CFG.live && !CFG.live.bot;  /* the bot restarts itself after a crash; say so instead of a dead Idle button */
+  if (off) r.title = "The bot isn't answering. Its keep alive script restarts it within a minute.";
+  r.innerHTML = `<i></i><span>${off ? "Bot offline" : S.running ? `Running · ${left} left` : "Idle"}</span>`;
 }
 
 /* ---------- dashboard ---------- */
@@ -982,7 +984,8 @@ render();
 window.addEventListener("pywebviewready", () => document.documentElement.classList.add("native"));
 document.addEventListener("click", e => { const w = e.target.closest("[data-win]"); if (w && window.pywebview) window.pywebview.api[w.dataset.win](); }, true);
 /* live mode: server.py serves this page and /api/state merges the tracker, the running bot and Gmail */
-window.applyrCmd = (c, id = "") => fetch(`/api/cmd?c=${c}&id=${id}`, {method: "POST"});
+window.applyrCmd = (c, id = "") => fetch(`/api/cmd?c=${c}&id=${id}`, {method: "POST"}).then(res => {
+  if (!res.ok) { S.running = false; toast("Bot isn't running yet. It restarts on its own, try again in a minute"); render(); } else setTimeout(live, 1500); });
 async function live(first){
   let d; try { d = await (await fetch("/api/state")).json(); } catch { return; }
   APPS.splice(0, APPS.length, ...d.apps); PAST.splice(0, PAST.length, ...d.past); QUEUE.splice(0, QUEUE.length, ...d.queue);
