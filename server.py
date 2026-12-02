@@ -219,6 +219,8 @@ class H(BaseHTTPRequestHandler):
         b = body.encode(); self.send_response(200); self.send_header("Content-Type", ct); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self):
         if self.path == "/api/state": return self.send(json.dumps(state(), ensure_ascii=False), "application/json")
+        if self.path == "/logo.png":
+            b = (ROOT / "logo.png").read_bytes(); self.send_response(200); self.send_header("Content-Type", "image/png"); self.send_header("Content-Length", str(len(b))); self.end_headers(); return self.wfile.write(b)
         self.send((ROOT / "index.html").read_text(), "text/html; charset=utf-8")
     def do_POST(self):
         try:
