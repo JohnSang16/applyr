@@ -17,9 +17,11 @@ python3 server.py --check                         # self check: data merge and a
 
 ## How it works
 
-`server.py` merges three sources into `/api/state`:
+`server.py` merges these sources into `/api/state`:
 
-- **tracker**: a markdown log of submitted applications (`## Company, Role` blocks with `Applied`, `Status`, `Location`, `Posting` fields)
+- **tracker**: a markdown log of submitted applications (`## Company, Role` blocks with `Applied`, `Status`, `Location`, `Posting` fields), the source of truth for status
+- **hub** (optional): an HTML page with a `const APPLICATIONS = [...]` array, which adds the full job description and the exact resume sent
+- **ai answers** (optional): a JSON log of answers the AI wrote, attached to the application they went into
 - **bot**: the apply bot's local API (`/api`), whose filled jobs waiting on you show up under Needs you; Run sends `start` and `pause`
 - **gmail**: assessment and rejection verdicts the bot reads from your inbox
 

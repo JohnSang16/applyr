@@ -28,8 +28,31 @@ def tracker(md):
         st = "rej" if re.search(r"reject|lapsed|ended|expired|closed", raw) else "oa" if re.search(r"\boa\b|assessment|team matching|interview|codesignal|hackerrank", raw) else "sent"
         url = (re.search(r"https?://[^\s)]+", f("Posting")) or [""])[0]
         out.append(dict(co=co, role=role or "Intern", at=date[0] + "T12:00", src=src(url), st=st, loc=f("Location") or "Not listed",
-                        url=url or "#", ans=[], jd=f("Notes") or "No notes saved.", ev=[]))
+                        url=url or "#", ans=[], jd=f("Notes") or "No notes saved.", ev=[], head=norm(head)))
     return out
+
+_hub = {}
+def hub():
+    """applications from the internship hub page (a JS array literal): full JD, summary and the exact resume sent. cached by mtime."""
+    f = P("hub")
+    if not f or not f.exists(): return []
+    m = f.stat().st_mtime
+    if _hub.get("m") != m:
+        t = f.read_text(); i = t.index("[", t.index("const APPLICATIONS")); j, depth, q = i, 0, None
+        while True:  # find the matching ] while skipping strings and template literals
+            ch = t[j]
+            if q:
+                if ch == "\\": j += 1
+                elif ch == q: q = None
+            elif ch in "\"'`": q = ch
+            elif ch == "[": depth += 1
+            elif ch == "]":
+                depth -= 1
+                if not depth: break
+            j += 1
+        out = subprocess.run(["node", "-e", "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(eval(s))))"], input=t[i:j + 1], capture_output=True, text=True)
+        _hub.update(m=m, v=json.loads(out.stdout) if out.returncode == 0 else [])
+    return _hub["v"]
 
 def bot():
     try: return json.load(urllib.request.urlopen(CFG["bot"] + "/api", timeout=3))
@@ -74,6 +97,28 @@ def cmd(q):
 
 def state():
     apps = tracker(pathlib.Path(CFG["tracker"]).read_text())
+    by = {a["head"]: a for a in apps}  # "## Company, Role" headings: commas can sit inside either part, so match on the whole heading
+    def find(co, role, date=None):
+        a = by.get(norm(co + role))
+        if a or not co: return a
+        hits = [x for x in apps if x.get("head", "").startswith(norm(co)) and (date is None or x["at"][:10] == date)]
+        return hits[0] if len(hits) == 1 else None
+    for h in hub():  # the hub adds the full JD and the exact resume; the tracker stays the source of truth for status
+        d = {x.get("k"): x.get("v") for x in h.get("details", [])}
+        a = find(h.get("company", ""), h.get("role", ""), h.get("dateApplied"))
+        jd = "\n\n".join(x for x in [h.get("jdSynthesis"), (h.get("jdVerbatim") or "")[:6000]] if x)
+        if a:
+            a["co"], a["role"] = h.get("company") or a["co"], h.get("role") or a["role"]  # the hub keeps company and role apart
+            if jd: a["jd"] = jd
+            if h.get("resumeFile"): a["resume"] = h["resumeFile"].split("/")[-1]
+        else:
+            url = h.get("url") or "#"
+            a = dict(co=h.get("company", ""), role=h.get("role", "") or "Intern", at=(h.get("dateApplied") or "2000-01-01") + "T12:00", src=src(url), st="sent",
+                     loc=d.get("Location") or "Not listed", url=url, ans=[], jd=jd or "No notes saved.", ev=[], resume=(h.get("resumeFile") or "").split("/")[-1] or None)
+            apps.append(a); by[norm(a["co"] + a["role"])] = a
+    for v in jload(P("ai_answers"), {}).values():  # answers the AI wrote, attached to the application they went into
+        a = find(v.get("co", ""), v.get("role", ""))
+        if a and v.get("q"): a["ans"].append([v["q"], v.get("a", ""), 1])
     b = bot() or {}
     gmail = b.get("status") or {}
     for a in apps:  # gmail verdicts beat the tracker's text

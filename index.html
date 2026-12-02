@@ -605,7 +605,7 @@ const S = {view:"dash", f:"all", q:"", sel:null, tab:"app", asc:false, running:f
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ic = (n, a = "") => `<svg class="i"${a}><use href="#i-${n}"/></svg>`;
-const fmt = d => { const t = new Date(d); return t.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + ", " + t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); };
+const fmt = d => { const t = new Date(d); if (d.endsWith("T12:00")) return t.toLocaleDateString("en-US",{month:"short",day:"numeric"}); /* tracker rows only have a date */ return t.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + ", " + t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); };
 const get = (o, k) => k.split(".").reduce((a, p) => a[p], o);
 const put = (o, k, v) => { const p = k.split("."), l = p.pop(); p.reduce((a, x) => a[x], o)[l] = v; };
 const cnt = k => APPS.filter(a => k === "all" || a.st === k).length;
@@ -698,7 +698,7 @@ function drawer(){
       `<div class="sh"><span>Fields</span></div>
       <div class="fld"><span class="l">${ic("cal")}Sent</span><span class="v tnum">${fmt(a.at)}</span></div>
       <div class="fld"><span class="l">${ic("pin")}Location</span><span class="v">${esc(a.loc)}</span></div>
-      <div class="fld"><span class="l">${ic("file")}Resume</span><span class="v"><span class="pill">${ic("file")}${R}</span></span></div>
+      <div class="fld"><span class="l">${ic("file")}Resume</span><span class="v"><span class="pill">${ic("file")}${esc(a.resume || R)}</span></span></div>
       <div class="fld"><span class="l">${ic("link")}Posting</span><span class="v"><a class="pill" href="${a.url}" target="_blank" rel="noopener">${esc(a.url.replace(/^https:\/\/(www\.)?/, ""))}</a></span></div>
       <div class="sh"><span>Answers</span><span>${a.ans.length - nai} saved${nai ? ` · ${nai} by AI` : ""}</span></div>` +
       a.ans.map(([q, v, ai]) => `<div class="qa"><span class="q">${esc(q)}${ai ? `<span class="ai">${ic("spark")}AI</span>` : ""}</span><span class="a">${esc(v)}</span></div>`).join("");

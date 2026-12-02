@@ -14,5 +14,7 @@
  "li_state": "/path/to/li_state.json",
  "bot_home": "/path/to/bot/data",
  "resume_path": "/path/to/resume.pdf",
- "ai_cli": "/path/to/claude"
+ "ai_cli": "/path/to/claude",
+ "hub": "/path/to/internship-hub/index.html (optional)",
+ "ai_answers": "/path/to/ai_answers.json (optional)"
 }
