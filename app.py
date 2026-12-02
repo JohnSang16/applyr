@@ -16,6 +16,8 @@ def serve():  # if another copy owns the port, use it, and take over once it qui
         try: ThreadingHTTPServer(("127.0.0.1", port), server.H).serve_forever()
         except OSError: time.sleep(2)
 threading.Thread(target=serve, daemon=True).start()
+# the main bot autostarts at login, so start is never pressed and linkedin never starts with it. match it here
+threading.Thread(target=lambda: server.state().get("running") and server.li_start(), daemon=True).start()
 webview.settings["DRAG_REGION_SELECTOR"] = ".bar,.bl,.br,.obt"
 webview.settings["DRAG_REGION_DIRECT_TARGET_ONLY"] = True  # clicks on tabs and buttons stay clicks
 win = webview.create_window("Applyr", f"http://127.0.0.1:{port}", js_api=Api(), frameless=True, easy_drag=False,
