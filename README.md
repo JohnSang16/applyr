@@ -7,6 +7,7 @@
   ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
   ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
   ![Local only](https://img.shields.io/badge/data-stays%20on%20your%20computer-7d8eff)
+  [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 </div>
 
 <br>
@@ -133,3 +134,7 @@ Issues and pull requests are welcome. The whole UI is one file, `index.html`, an
 ## Disclaimer
 
 Applyr is for managing your own job applications. You are responsible for following each site's terms of service. Review what gets sent in your name.
+
+## License
+
+[MIT](LICENSE). Use it, change it, ship it.
