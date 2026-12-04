@@ -61,7 +61,23 @@ def bot():
     except Exception: return None
 
 P = lambda k: pathlib.Path(CFG[k]) if CFG.get(k) else None
-jload = lambda p, d: json.loads(p.read_text()) if p and p.exists() else d
+
+def _read(p, timeout=3):
+    """p.read_text() off the calling thread: a slow network/Drive-synced mount must not freeze state() for everyone."""
+    out = []
+    t = threading.Thread(target=lambda: out.append(p.read_text()), daemon=True)
+    t.start(); t.join(timeout)
+    if t.is_alive():
+        print(f"jload timeout: {p}", file=sys.stderr); return None
+    return out[0] if out else None
+
+def jload(p, d):
+    if not p or not p.exists(): return d
+    try:
+        text = _read(p)
+        return json.loads(text) if text is not None else d
+    except Exception:
+        return d
 
 def setup(b):
     home = P("bot_home"); sets = jload(home / "settings.json", {}) if home else {}
