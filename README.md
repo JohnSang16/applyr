@@ -15,13 +15,13 @@
 
 ![Applyr in 15 seconds: press Start applying and the bot fills internship applications for you](docs/demo.gif)
 
-![The Applyr dashboard: today's goal, what the bot is filling right now, and what needs you](docs/dashboard.png)
-
 ## Why Applyr
 
 Applying at volume means filling the same form over and over, then losing track of where you applied. Bots do the filling. None of them tell you what happened.
 
 Applyr sits on top of your bot. Open it and see three things: how many went out today, which are stuck on you, and who wrote back.
+
+![The Applyr dashboard: today's goal, what the bot is filling right now, and what needs you](docs/dashboard.png)
 
 ![An inbox full of application confirmations from one afternoon of Applyr's bot running](docs/inbox.png)
 <sub>One afternoon, one inbox.</sub>
