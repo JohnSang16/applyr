@@ -13,6 +13,8 @@
 
 <br>
 
+![Applyr in 15 seconds: press Start applying and the bot fills internship applications for you](docs/demo.gif)
+
 ![The Applyr dashboard: today's goal, what the bot is filling right now, and what needs you](docs/dashboard.png)
 
 ## Why Applyr
