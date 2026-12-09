@@ -3,6 +3,7 @@
   <h1>Applyr</h1>
   <p><b>See every internship you applied to, and only touch the ones that need you.</b></p>
   <p>A desktop dashboard for your auto apply bot. It runs on your computer and nowhere else.</p>
+  <p>Want to see it first? Download the repo and open <code>index.html</code>. No install, sample data.</p>
 
   ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
   ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
@@ -16,9 +17,9 @@
 
 ## Why Applyr
 
-Applying to internships at volume means filling the same form a hundred times, then losing track of where you applied. Bots can do the filling. What they can't do is tell you what happened.
+Applying at volume means filling the same form over and over, then losing track of where you applied. Bots do the filling. None of them tell you what happened.
 
-Applyr is the window on top of your bot. Open it and you know three things right away: how many you sent today, which ones are stuck on you, and who wrote back.
+Applyr sits on top of your bot. Open it and see three things: how many went out today, which are stuck on you, and who wrote back.
 
 ![An inbox full of application confirmations from one afternoon of Applyr's bot running](docs/inbox.png)
 <sub>One afternoon, one inbox.</sub>
