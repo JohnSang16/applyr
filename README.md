@@ -22,16 +22,16 @@ Applying at volume means filling the same form over and over, then losing track 
 Applyr sits on top of your bot. Open it and see three things: how many went out today, which are stuck on you, and who wrote back.
 
 ![An inbox full of application confirmations from one afternoon of Applyr's bot running](docs/inbox.png)
-<sub>A single afternoon of the bot running, as it shows up in the inbox.</sub>
+<sub>One afternoon, one inbox.</sub>
 
 ## What you get
 
-- One list of every application. Company, role, date, status, the exact resume you sent and every answer on the form.
-- A short "needs you" queue. Only the jobs the bot could not finish: an account to create, a question it could not answer, an assessment with a due date.
-- Replies from Gmail, sorted for you. Assessments and rejections show up on the right application without you opening your inbox.
-- You approve the big ones. Jobs at top companies get filled but never submitted. You read them over and press submit yourself.
-- Answers that get learned. Answer a stuck question once and every job waiting on it goes back in line.
-- A daily target and hard limits. Pick how many to send each day. Safety caps, like LinkedIn page loads per day, are shown but can't be raised from the app.
+- **One list of every application.** Company, role, date, status, the exact resume you sent and every answer on the form.
+- **A short "needs you" queue.** Only the jobs the bot could not finish: an account to create, a question it could not answer, an assessment with a due date.
+- **Replies from Gmail, sorted for you.** Assessments and rejections show up on the right application without you opening your inbox.
+- **You approve the big ones.** Jobs at top companies get filled but never submitted. You read them over and press submit yourself.
+- **Answers that get learned.** Answer a stuck question once and every job waiting on it goes back in line.
+- **A daily target and hard limits.** Pick how many to send each day. Safety caps, like LinkedIn page loads per day, are shown but can't be raised from the app.
 
 <table>
   <tr>
@@ -86,7 +86,7 @@ No. There is no Applyr server or account. The app reads files on your machine an
 Pick a daily target and Applyr paces to it. Safety caps, like LinkedIn page loads per day, are always visible and can't be raised from the app.
 
 **Who submits to top companies?**
-You do. Those get filled and wait for your review.
+You do. Those get filled and wait for your review, so the best ones go out exactly as you want.
 
 **What platforms does it run on?**
 A native window on Mac, and `python3 server.py` serves the same dashboard in any browser.
@@ -98,8 +98,8 @@ A native window on Mac, and `python3 server.py` serves the same dashboard in any
 - **tracker**: a markdown log of submitted applications, the source of truth for status. Each one is a `## Company, Role` block with `Applied`, `Status`, `Location` and `Posting` fields.
 - **bot**: your bot's local API. Jobs waiting on you show under "needs you". Start and Pause go to it.
 - **gmail**: assessment and rejection verdicts your bot reads from your inbox.
-- hub (optional): an HTML page with a `const APPLICATIONS = [...]` array, which adds the full job description and the exact resume sent.
-- ai answers (optional): a JSON log of answers an AI wrote, attached to the application they went into and marked in the app.
+- **hub** (optional): an HTML page with a `const APPLICATIONS = [...]` array, which adds the full job description and the exact resume sent.
+- **ai answers** (optional): a JSON log of answers an AI wrote, attached to the application they went into and marked in the app.
 
 Setup reads and writes the files the bot uses. Saved answers merge by question and back up the file first, so rules the bot learns in the meantime survive. Daily caps are saved to `settings.json` and restart the bot.
 
@@ -138,4 +138,4 @@ Applyr is for managing your own job applications. You are responsible for follow
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). Use it, change it, ship it.
