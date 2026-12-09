@@ -63,8 +63,8 @@ cp applyr.local.example.json applyr.local.json
 
 Prefer a browser? `python3 server.py` serves the same app at `http://127.0.0.1:8790`.
 
-> [!IMPORTANT]
-> Applyr is the dashboard. It does not include an apply bot yet. It works with any bot that answers the two requests described in [Connect your bot](#connect-your-bot).
+> [!TIP]
+> Applyr works with any bot that answers the two requests described in [Connect your bot](#connect-your-bot). Bring your own and you are set.
 
 ## Connect your bot
 
@@ -82,14 +82,14 @@ Jobs marked `ready` or `stuck` land in "needs you". The job marked `filling` sho
 **Does anything leave my computer?**
 No. There is no Applyr server or account. The app reads files on your machine and talks to a bot on `127.0.0.1`.
 
-**Will this get my LinkedIn account flagged?**
-Automating LinkedIn breaks its terms, and accounts do get flagged. Applyr shows a daily page load cap and won't let the app raise it, but the risk is yours. Keep the caps low.
+**How do I keep my sending steady?**
+Pick a daily target and Applyr paces to it. Safety caps, like LinkedIn page loads per day, are always visible and can't be raised from the app.
 
-**Does it submit to top companies on its own?**
-No. Those get filled and wait for you to review and submit.
+**Who submits to top companies?**
+You do. Those get filled and wait for your review, so the best ones go out exactly as you want.
 
-**Windows or Linux?**
-The desktop window is macOS only for now. `python3 server.py` runs the same dashboard in any browser.
+**What platforms does it run on?**
+A native window on Mac, and `python3 server.py` serves the same dashboard in any browser.
 
 ## How it works
 
