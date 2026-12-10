@@ -271,6 +271,16 @@ a.pill:hover{border-color:var(--faint)}
 .sec{margin-top:26px}
 .sec h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--fg)}
 .sec>p{margin:3px 0 12px;color:var(--mut);max-width:62ch}
+.modal.sess{max-width:400px;padding:22px;gap:14px;overflow:visible}
+.sess .sh1 h1{font-size:18px;margin:0;letter-spacing:-.02em}.sess .sh1 p{margin:3px 0 0;color:var(--mut);font-size:12.5px}
+.sess .sr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);transition:opacity .15s}
+.sess .sr b{display:block;font-weight:500}.sess .sr small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+.sess .big .sr{padding:16px 14px;background:rgba(var(--glow),.08);border-color:rgba(var(--glow),.35)}
+.sess .big .stp b{font-size:18px;min-width:44px}
+.sess .split{display:grid;gap:8px}
+.sess .sr.off{opacity:.45;background:var(--bg)}.sess .sr.off .stp{pointer-events:none}.sess .stp button:disabled{cursor:not-allowed;color:var(--faint)}.sess .stp button:disabled:hover{background:none;color:var(--faint)}
+.sess .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}
+.sess .b.pri{background:var(--acc);color:#fff;border-color:transparent}
 .group{border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line2)}
 .fr:last-child{border-bottom:0}
@@ -825,12 +835,14 @@ function settings(){
     <div class="scont"><div class="sin" style="padding-top:20px"><div style="display:flex;align-items:start;gap:10px"><div style="flex:1"><h1 class="ptitle" style="font-size:17px">Settings</h1><p class="plead">How the app itself behaves. Changes save right away.</p></div><button class="x" data-act="closemodal" aria-label="Close settings">${ic("x")}</button></div>${body}</div></div></div></div>`;
 }
 
-const sessModal = () => `<div class="scrim" data-act="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Session" style="max-width:380px;padding:18px 20px">
-  <h1 class="ptitle" style="font-size:17px;margin:0 0 12px">This session</h1>
-  <div class="group">${fr("Apply to","Total across both sides.",stepper("plan.total", 0, 80))}
-  ${fr("Auto","Just does whatever, ignores the two below.",sw("plan.autoMode","Auto mode"))}
-  ${D.plan.autoMode ? "" : `${fr("Other sites","",stepper("plan.daily", 0, 40))}${fr("LinkedIn Easy Apply","",stepper("plan.easy", 0, 40))}`}</div>
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="b" data-act="closemodal">Cancel</button><button class="b" data-act="sessave">Save</button></div></div></div>`;
+const sessRow = (label, help, ctl, off = false) => `<div class="sr${off ? " off" : ""}"><div><b>${label}</b><small>${help}</small></div>${ctl}</div>`;
+const sessStep = (k, max, off) => off ? stepper(k, 0, max).replace(/<button /g, "<button disabled ") : stepper(k, 0, max);
+const sessModal = () => { const au = D.plan.autoMode; return `<div class="scrim" data-act="closemodal"><div class="modal sess" role="dialog" aria-modal="true" aria-label="Session">
+  <div class="sh1"><h1>This session</h1><p>How many applications to send before it rests.</p></div>
+  <div class="big">${sessRow("Apply to", "Total across both sides", stepper("plan.total", 0, 80))}</div>
+  ${sessRow("Auto", "Spend the total wherever jobs are", sw("plan.autoMode", "Auto mode"))}
+  <div class="split">${sessRow("Other sites", au ? "Auto is on" : "Simplify, Greenhouse and the rest", sessStep("plan.daily", 40, au), au)}${sessRow("LinkedIn Easy Apply", au ? "Auto is on" : "Amount for this side", sessStep("plan.easy", 40, au), au)}</div>
+  <div class="foot"><button class="b" data-act="closemodal">Cancel</button><button class="b pri" data-act="sessave">Save</button></div></div></div>`; };
 
 /* ---------- onboarding ----------
    one question per screen, hairline progress, no step list up front.
