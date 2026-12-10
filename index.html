@@ -691,7 +691,7 @@ function dash(){
           ${n.steps.length ? `<ol class="steps">${n.steps.map((t, i) => `<li class="${i === n.steps.length - 1 ? "cur" : ""}">${esc(t)}</li>`).join("")}</ol>` : ""}</div>`).join("") : ""}
         <div class="eyebrow">up next<span class="tnum">${QN ?? QUEUE.length + 11} ${QN == null ? "matching" : "queued"}</span></div>
         ${QUEUE.slice(0, NOW.length ? 2 : 4).map(([co, c, role, src]) => `<div class="qr"><span class="mk" style="background:${c}">${co[0]}</span><span style="min-width:0"><b>${co}</b><small>${role}</small></span><span class="src">${src.toLowerCase()}</span></div>`).join("")}
-        <button class="lnk" data-sec="plan">Edit daily caps</button></div></section>
+        <button class="lnk" data-act="sess">Edit session</button></div></section>
     <section class="card" style="--i:1"><div class="eyebrow">needs you<button data-go="you">View all</button></div>
       <div class="kpi"><b class="tnum">${nU}</b><span>to do</span></div>
       <div class="urg">${u.slice(0, 3).map((a, i) => row(a, i === 0)).join("")}${!CFG.conn.gmail ? `<button data-sec="connections"><span class="mk" style="background:#ea4335">${ic("mail", ' style="width:12px;height:12px"')}</span><div style="min-width:0"><div class="t">Connect Gmail</div><div class="s">Replies and assessments show up on their own</div></div><span class="tag" style="background:var(--hov);color:var(--mut)">Setup</span></button>` : ""}${nU ? "" : '<div class="empty">Nothing needs you right now.</div>'}</div></section>
@@ -749,7 +749,7 @@ function drawer(){
 }
 
 /* ---------- setup ---------- */
-const SECS = [["profile","user","Profile"],["resume","file","Resume"],["targets","target","Job targets"],["plan","cal","Daily plan"],["answers","msg","Saved answers"],["connections","plug","Connections"]];
+const SECS = [["profile","user","Profile"],["resume","file","Resume"],["targets","target","Job targets"],["plan","cal","Session"],["answers","msg","Saved answers"],["connections","plug","Connections"]];
 const ro = v => `<span class="mono" style="color:var(--mut)">${v}</span>`;
 function setupBody(){
   const s = S.sec;
@@ -765,12 +765,12 @@ function setupBody(){
     sec("Location", "", `<div class="group">${fr("Where you'd work","",chips("targets.locs",LOCS),"top full")}${fr("Willing to relocate","Answers yes to \"would you relocate\" questions for any US office.",sw("targets.relocate","Willing to relocate"))}</div>`) +
     sec("Skip list", "Companies Applyr should never apply to, like your current employer.", `<div class="group">${fr("Skip these companies","Separate with commas.",inp("targets.skip"))}</div>`);
   if (s === "plan") { const L = CFG.live || {li_loads: 15, li_cap: 80};
-    return sec("Daily caps", "The most Applyr sends in a day. The dashboard goal follows the first one. Saving restarts the bot so it picks up the new caps.",
-      `<div class="group">${fr("Total per day","The most it sends in a day across both sides, whatever the other caps say.",stepper("plan.total", 0, 80))}
+    return sec("Session", "How many Applyr sends this session. Saving restarts the bot so it picks up the new numbers.",
+      `<div class="group">${fr("Session total","The most it sends this session across both sides, whatever the other numbers say.",stepper("plan.total", 0, 80))}
       ${fr("Auto mode","Ignores the two per side caps below. It spends the total on whichever side has jobs.",sw("plan.autoMode","Auto mode"))}
-      ${fr("Other sites per day","Simplify list, Greenhouse and the rest. Top companies don't count, they wait for you to press submit.",stepper("plan.daily", 0, 40))}
+      ${fr("Other sites","Simplify list, Greenhouse and the rest. Top companies don't count, they wait for you to press submit.",stepper("plan.daily", 0, 40))}
       ${fr("LinkedIn Easy Apply","Turn the LinkedIn side on or off.",sw("plan.easyOn","LinkedIn Easy Apply"))}
-      ${fr("LinkedIn Easy Apply per day","",stepper("plan.easy", 0, 40))}
+      ${fr("LinkedIn Easy Apply amount","",stepper("plan.easy", 0, 40))}
       ${fr("LinkedIn page loads today","Hard cap shared with outreach. It stays at 80 so the account doesn't get flagged again.",ro(`${L.li_loads} of ${L.li_cap}`))}
       ${fr("Top companies","Filled, then held for your review.",`<span class="ok">${ic("check")}Always on</span>`)}</div>`);
   }
@@ -824,6 +824,13 @@ function settings(){
     <nav class="snav" aria-label="Settings sections"><div class="gl">Settings</div>${SSECS.map(([k, i, l]) => `<button data-setsec="${k}"${s === k ? ' aria-current="true"' : ""}>${ic(i)}${l}</button>`).join("")}</nav>
     <div class="scont"><div class="sin" style="padding-top:20px"><div style="display:flex;align-items:start;gap:10px"><div style="flex:1"><h1 class="ptitle" style="font-size:17px">Settings</h1><p class="plead">How the app itself behaves. Changes save right away.</p></div><button class="x" data-act="closemodal" aria-label="Close settings">${ic("x")}</button></div>${body}</div></div></div></div>`;
 }
+
+const sessModal = () => `<div class="scrim" data-act="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Session" style="max-width:380px;padding:18px 20px">
+  <h1 class="ptitle" style="font-size:17px;margin:0 0 12px">This session</h1>
+  <div class="group">${fr("Apply to","Total across both sides.",stepper("plan.total", 0, 80))}
+  ${fr("Auto","Just does whatever, ignores the two below.",sw("plan.autoMode","Auto mode"))}
+  ${D.plan.autoMode ? "" : `${fr("Other sites","",stepper("plan.daily", 0, 40))}${fr("LinkedIn Easy Apply","",stepper("plan.easy", 0, 40))}`}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="b" data-act="closemodal">Cancel</button><button class="b" data-act="sessave">Save</button></div></div></div>`;
 
 /* ---------- onboarding ----------
    one question per screen, hairline progress, no step list up front.
@@ -904,7 +911,7 @@ function render(){
   const keep = $("#scont")?.scrollTop;
   $("#view").innerHTML = S.view === "dash" ? dash() : S.view === "apps" ? apps() : setup();
   if (keep && $("#scont")) $("#scont").scrollTop = keep;
-  $("#overlay").innerHTML = S.modal === "ob" ? onboarding() : S.modal === "set" ? settings() : "";
+  $("#overlay").innerHTML = S.modal === "ob" ? onboarding() : S.modal === "set" ? settings() : S.modal === "sess" ? sessModal() : "";
   const q = $("#q"); if (q && S.qFocus) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   if (S.modal === "ob") {
     $(".obr") && [$(".oh"), ...$(".obr").children].forEach((x, i) => x.style.setProperty("--i", i));
@@ -934,9 +941,9 @@ document.addEventListener("click", e => {
   if ((el = c("tbody tr"))) { S.sel = +el.dataset.id; S.tab = "app"; return render(); }
   if ((el = c("[data-tab]"))) { S.tab = el.dataset.tab; return render(); }
   if ((el = c("[data-today]"))) { S.today = Math.min(40, Math.max(0, goalToday() + +el.dataset.today)); return render(); }
-  if ((el = c("[data-sw]"))) { const v = !get(D, el.dataset.sw); put(D, el.dataset.sw, v); el.setAttribute("aria-checked", v); markDirty(); buzz(6); return; }
+  if ((el = c("[data-sw]"))) { const v = !get(D, el.dataset.sw); put(D, el.dataset.sw, v); el.setAttribute("aria-checked", v); if (S.modal !== "sess") markDirty(); else render(); buzz(6); return; }
   if ((el = c("[data-chip]"))) { const k = el.dataset.chip, v = el.dataset.v, a = get(D, k); put(D, k, a.includes(v) ? a.filter(x => x !== v) : [...a, v]); markDirty(); return render(); }
-  if ((el = c("[data-inc]"))) { const k = el.dataset.inc; put(D, k, Math.min(+el.dataset.max, Math.max(+el.dataset.min, get(D, k) + +el.dataset.d))); markDirty(); return render(); }
+  if ((el = c("[data-inc]"))) { const k = el.dataset.inc; put(D, k, Math.min(+el.dataset.max, Math.max(+el.dataset.min, get(D, k) + +el.dataset.d))); if (S.modal !== "sess") markDirty(); return render(); }
   if ((el = c("[data-preset]"))) { D.plan.days = [...PRESETS[+el.dataset.preset][1]]; markDirty(); return render(); }
   if ((el = c("[data-ans]"))) { const k = el.dataset.ans, v = document.getElementById("qa-" + k)?.value.trim(); if (!v) return toast("Type an answer first");
     window.applyrCmd(`answer`, encodeURIComponent(k) + "&a=" + encodeURIComponent(v)); CFG.live.questions = CFG.live.questions.filter(q => q[0] !== k); CFG.live.qtotal--; toast("Saved. Stuck jobs go back in the queue"); return render(); }
@@ -964,6 +971,8 @@ document.addEventListener("click", e => {
       close(){ S.sel = null; },
       settings(){ S.modal = "set"; },
       closemodal(){ S.modal = null; },
+      sess(){ D = structuredClone(CFG); S.modal = "sess"; },
+      sessave(){ this.save(); S.modal = null; },
       save(){ if (!CFG.live) { CFG = structuredClone(D); S.dirty = false; toast("Setup saved"); return; }
         const body = {}, P = ["name","email","phone","linkedin","school","degree","grad","auth","sponsor"];
         if (P.some(k => D.profile[k] !== CFG.profile[k])) body.profile = D.profile;
