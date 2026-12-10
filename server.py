@@ -229,12 +229,14 @@ def state():
         a = max(at, key=lambda x: x["at"]); subj = " ".join((g.get("subject") or "Email").split())
         a["ev"].append([d + "T09:00", "Email: " + subj])
         if a["st"] == "sent" and re.search(r"(?i)assessment|codesignal|hackerrank|codility|hirevue|karat|coding challenge|online test", subj): a["st"] = "oa"
+    opts = [(re.sub(r"[^a-z0-9]", "", v["q"].lower())[:40], v.get("opts") or []) for v in (b.get("questions") or {}).values()]
+    pick = lambda u: next((o for k, o in opts if o and k and re.sub(r"[^a-z0-9]", "", u.lower())[:40] == k), [])  # dropdown choices the bot saw for this question
     for j in b.get("jobs", []):  # filled jobs handed to you: top companies, logins, captchas, unanswered questions
         if j["status"] != "ready": continue
         n = len(j.get("unans") or [])
         wait = "Filled and ready. Top company, so you press submit." if j.get("big") or j.get("priority") else f"{n} question{'s' * (n != 1)} need{'s' * (n == 1)} you" if n else "Handed to you: login, captcha or Workday"
         apps.append(dict(co=j["co"] or "Unknown", role=j["role"] or "Intern", at=(dt.datetime.fromtimestamp(j["t"]) if j.get("t") else dt.datetime.now()).strftime("%Y-%m-%dT%H:%M"),
-                         src=src(j["url"]), st="you", loc=j.get("loc") or "Not listed", url=j["url"], ans=[[q, "No saved answer yet"] for q in (j.get("unans") or [])],
+                         src=src(j["url"]), st="you", loc=j.get("loc") or "Not listed", url=j["url"], ans=[[q, "No saved answer yet", 0, pick(q)] for q in (j.get("unans") or [])],
                          jd=(j.get("jd") or "")[:4000], wait=wait, bot_id=j["id"]))
     for i, a in enumerate(apps, 1): a["id"], a["c"] = i, color(a["co"])
     today = dt.date.today(); per = {}
@@ -259,6 +261,10 @@ class H(BaseHTTPRequestHandler):
         try:
             if self.path in ("/api/run?on=1", "/api/run?on=0"): run(self.path.endswith("1"))
             elif self.path == "/api/restart": restart()
+            elif self.path == "/api/teach":
+                t = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if not t.get("q") or not str(t.get("a", "")).strip(): raise ValueError("type an answer first")
+                cmd("c=teach&a=" + urllib.parse.quote(json.dumps(dict(q=t["q"], a=str(t["a"]).strip())), safe=""))
             elif self.path == "/api/addlink":
                 u = json.loads(self.rfile.read(int(self.headers["Content-Length"]))).get("url", "").strip()
                 if not re.match(r"https?://\S+$", u): raise ValueError("paste a full job link starting with https://")

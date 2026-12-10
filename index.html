@@ -242,6 +242,8 @@ a.pill:hover{border-color:var(--faint)}
 .qa:last-child{border-bottom:0}
 .qa .q{color:var(--mut)}
 .qa .a{color:var(--fg);line-height:1.55}
+.qa .a[data-teach]{cursor:text;border-radius:6px;margin:0 -6px;padding:0 6px}.qa .a[data-teach]:hover{background:var(--hov)}
+.qa .a input,.qa .a select{width:100%;height:32px;border:1px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--fg);padding:0 10px;font:inherit}.qa .a small{display:block;color:var(--faint);font-size:12px;margin-top:3px}
 .ai{color:var(--acc);font-size:11px;display:inline-flex;align-items:center;gap:3px;margin-left:6px;vertical-align:1px}
 .ai svg{width:11px;height:11px}
 .jd{color:var(--fg);line-height:1.6;white-space:pre-line}
@@ -748,7 +750,7 @@ function drawer(){
       <div class="fld"><span class="l">${ic("file")}Resume</span><span class="v"><span class="pill">${ic("file")}${esc(a.resume || R)}</span></span></div>
       <div class="fld"><span class="l">${ic("link")}Posting</span><span class="v"><a class="pill" href="${a.url}" target="_blank" rel="noopener">${esc(a.url.replace(/^https:\/\/(www\.)?/, ""))}</a></span></div>
       <div class="sh"><span>Answers</span><span>${a.ans.length - nai} saved${nai ? ` · ${nai} by AI` : ""}</span></div>` +
-      a.ans.map(([q, v, ai]) => `<div class="qa"><span class="q">${esc(q)}${ai ? `<span class="ai">${ic("spark")}AI</span>` : ""}</span><span class="a">${esc(v)}</span></div>`).join("");
+      a.ans.map(([q, v, ai, opts], n) => `<div class="qa"><span class="q">${esc(q)}${ai ? `<span class="ai">${ic("spark")}AI</span>` : ""}</span><span class="a"${a.st === "you" ? ` data-teach="${n}" title="Double click to answer"` : ""}>${esc(v)}</span></div>`).join("");
   } else if (S.tab === "jd") b = `<div class="sh"><span>Saved when the application was sent</span></div><div class="jd">${esc(a.jd)}</div>`;
   else {
     const ev = [[a.at, `Sent via ${a.src}`, "check"], ...(a.ev || []).map(e => [e[0], e[1], "mail"])].reverse();
@@ -937,6 +939,19 @@ function render(){
   }
   if (S.enter && S.view === "dash" && S.modal !== "ob") { countUp($("#hn"), +$("#hn").textContent); S.enter = false; }
 }
+document.addEventListener("dblclick", e => { const c = e.target.closest(".qa .a[data-teach]"); if (!c || c.querySelector("input,select")) return;
+  const a = APPS.find(x => x.id === S.sel), row = a.ans[+c.dataset.teach], old = c.textContent, opts = row[3] || [];
+  c.innerHTML = opts.length ? `<select>${["", ...opts].map(o => `<option value="${esc(o)}">${esc(o || "Choose an answer")}</option>`).join("")}</select>` : `<input type="text" placeholder="Type the answer, Enter to save">`;
+  c.insertAdjacentHTML("beforeend", "<small>Enter saves. It also applies to similar questions on other jobs.</small>");
+  const f = c.firstElementChild; f.focus(); let done = false;
+  const end = save => { if (done) return; done = true; const v = f.value.trim();
+    if (!save || !v) { c.textContent = old; return; }
+    c.textContent = v; row[1] = v;
+    if (!CFG.live) return toast("Saved. Similar questions get this answer too");
+    fetch("/api/teach", {method: "POST", body: JSON.stringify({q: row[0], a: v})}).then(async r => { if (!r.ok) { c.textContent = old; row[1] = old; return toast(await r.text()); } toast("Saved. Similar questions get this answer too"); setTimeout(live, 2500); }).catch(() => { c.textContent = old; toast("Bot isn't answering"); }); };
+  f.addEventListener("keydown", k => { if (k.key === "Enter") end(true); else if (k.key === "Escape") { k.stopPropagation(); end(false); } });
+  f.addEventListener("change", () => f.tagName === "SELECT" && end(true)); f.addEventListener("blur", () => end(false));
+});
 document.addEventListener("submit", e => { const f = e.target.closest("[data-addlink]"); if (!f) return; e.preventDefault();
   const url = $("#qlink").value.trim(); if (!url) return;
   if (!CFG.live) { QUEUE.unshift([new URL(url).hostname, "#7d8eff", "(pasted link)", "link", true]); $("#qlink").value = ""; return render(); }
@@ -1071,7 +1086,7 @@ async function live(first){
     CFG.answers = L.answers.map(([q, a, l]) => [q, a, l, q]); CFG.plan.daily = L.daily; CFG.plan.easy = L.easy_daily; CFG.plan.total = L.total; CFG.plan.autoMode = L.auto; CFG.plan.easyOn = L.easy_on; CFG.plan.days = Array(7).fill(L.auto ? L.total : Math.min(L.total, L.daily + (L.easy_on ? L.easy_daily : 0)));
     if (d.profile) Object.assign(CFG.profile, d.profile); D = structuredClone(CFG); } QN = d.queued; NOW = d.now || []; S.running = d.running;
   if (first) { S.modal = null; S.enter = true; }
-  if (first || !(S.dirty || document.querySelector(".obx,.modal,input:focus"))) render();
+  if (first || !(S.dirty || document.querySelector(".obx,.modal,input:focus,select:focus"))) render();
 }
 if (location.protocol.startsWith("http")) { document.documentElement.classList.add("app"); live(true); setInterval(live, 5000); }
 </script>
