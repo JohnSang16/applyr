@@ -29,7 +29,7 @@ def tracker(md):
               else "int" if re.search(r"team matching|interview|advanced|completed|passed", raw)
               else "oa" if re.search(r"\boa\b|assessment|codesignal|hackerrank", raw) else "sent")
         url = (re.search(r"https?://[^\s)]+", f("Posting")) or [""])[0]
-        out.append(dict(co=co, role=role or "Intern", at=date[0] + "T12:00", src=src(url), st=st, loc=f("Location") or "Not listed",
+        out.append(dict(co=co, role=role or "Intern", at=date[0] + "T12:00", src=src(url), via=f("Applied via"), st=st, loc=f("Location") or "Not listed",
                         url=url or "#", ans=[], jd=f("Notes") or "No notes saved.", ev=[], head=norm(head)))
     return out
 
