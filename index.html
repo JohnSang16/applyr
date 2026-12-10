@@ -119,7 +119,7 @@ html.app .view{height:calc(100dvh - 57px);min-height:0}
 .view{height:min(640px,calc(100dvh - 110px));min-height:560px;position:relative}
 
 /* dashboard (Night shift): one focal card with the day's number, then three widgets ranked left to right */
-.dash{height:100%;padding:18px 20px 20px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) minmax(0,1fr);gap:14px;overflow:hidden}
+.dash{height:100%;padding:18px 20px 20px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(min-content,1.1fr) minmax(0,1fr);gap:14px;overflow:hidden}
 .dash.enter>*{animation:rise .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*80ms)}
 .dash.enter .meter i{animation:grow 1.1s .3s cubic-bezier(.22,1,.36,1) both}
 .dash.enter .week i{animation:hgrow .8s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(.4s + var(--j)*60ms)}
@@ -144,7 +144,7 @@ html.app .view{height:calc(100dvh - 57px);min-height:0}
 .pill-b svg{width:15px;height:15px}
 .tg{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12.5px;margin-left:6px}
 .tg small{font-family:"Geist Mono",monospace;color:var(--faint);font-size:11.5px}
-.next{display:flex;flex-direction:column;min-width:0;position:relative;z-index:1}
+.next{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;z-index:1}
 .nowc{cursor:pointer;transition:border-color .15s}.nowc:hover{border-color:rgba(var(--glow),.7)}
 .nowc{border:1px solid rgba(var(--glow),.35);background:linear-gradient(180deg,rgba(var(--glow),.10),rgba(var(--glow),.03));border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:9px}
 .nowc .eyebrow{color:var(--acc)}
@@ -160,6 +160,8 @@ html.app .view{height:calc(100dvh - 57px);min-height:0}
 .steps li:before{content:"";position:absolute;left:0;top:6px;width:6px;height:6px;border-radius:50%;background:var(--box)}
 .steps li.cur{color:var(--fg);font-weight:600}
 .steps li.cur:before{background:var(--acc)}
+.qadd{display:flex;gap:8px;margin:10px 0 4px}.qadd input{flex:1;min-width:0;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);padding:0 10px;font:inherit}.qadd input:focus{outline:0;border-color:var(--acc)}
+.qlist{max-height:98px;overflow:auto}
 .qr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:11px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .qr:last-of-type{border-bottom:0}
 .qr .mk{width:28px;height:28px;border-radius:8px;font-size:12px}
@@ -699,8 +701,9 @@ function dash(){
       <div class="next">${NOW.length ? NOW.map(n => `<div class="nowc${n.bot === "linkedin" ? " li" : ""}" role="button" tabindex="0" title="Show the tab it's working in" data-nowshow="${n.bot === "linkedin" ? "li" : "main"}" data-id="${esc(String(n.id ?? ""))}" data-co="${esc(n.co)}"><div class="eyebrow"><span><i class="pulse"></i>${S.running ? "working on" : "paused on"}${n.bot === "linkedin" ? " · linkedin" : ""}</span><span class="tnum">${n.since ? ago(n.since) : ""}</span></div>
           <div class="nrow"><span class="mk" style="background:${n.bot === "linkedin" ? "#0a66c2" : colorOf(n.co)}">${esc(n.co[0] || "?")}</span><span style="min-width:0"><b>${esc(n.co)}</b><small>${esc(n.role)}</small></span><span class="src">${esc(n.src.toLowerCase())}</span></div>
           ${n.steps.length ? `<ol class="steps">${n.steps.map((t, i) => `<li class="${i === n.steps.length - 1 ? "cur" : ""}">${esc(t)}</li>`).join("")}</ol>` : ""}</div>`).join("") : ""}
-        <div class="eyebrow">up next<span class="tnum">${QN ?? QUEUE.length + 11} ${QN == null ? "matching" : "queued"}</span></div>
-        ${QUEUE.slice(0, NOW.length ? 2 : 4).map(([co, c, role, src]) => `<div class="qr"><span class="mk" style="background:${c}">${co[0]}</span><span style="min-width:0"><b>${co}</b><small>${role}</small></span><span class="src">${src.toLowerCase()}</span></div>`).join("")}
+        <div class="eyebrow">queue<span class="tnum">${QN ?? QUEUE.length + 11} ${QN == null ? "matching" : "queued"}</span></div>
+        <form class="qadd" data-addlink><input id="qlink" type="url" placeholder="Paste a job link" aria-label="Paste a job link" autocomplete="off"><button class="b" type="submit">Add</button></form>
+        <div class="qlist">${QUEUE.map(([co, c, role, src, mine]) => `<div class="qr"><span class="mk" style="background:${c}">${esc(co[0] || "?")}</span><span style="min-width:0"><b>${esc(co)}</b><small>${esc(role)}</small></span><span class="src">${mine ? "you added" : esc(src.toLowerCase())}</span></div>`).join("") || `<div class="qr" style="display:block;color:var(--mut)">Nothing queued. It refills from the SimplifyJobs list and Instagram story links, or paste a link above.</div>`}</div>
         <button class="lnk" data-act="sess">Edit session</button></div></section>
     <section class="card" style="--i:1"><div class="eyebrow">needs you<button data-go="you">View all</button></div>
       <div class="kpi"><b class="tnum">${nU}</b><span>to do</span></div>
@@ -934,6 +937,11 @@ function render(){
   }
   if (S.enter && S.view === "dash" && S.modal !== "ob") { countUp($("#hn"), +$("#hn").textContent); S.enter = false; }
 }
+document.addEventListener("submit", e => { const f = e.target.closest("[data-addlink]"); if (!f) return; e.preventDefault();
+  const url = $("#qlink").value.trim(); if (!url) return;
+  if (!CFG.live) { QUEUE.unshift([new URL(url).hostname, "#7d8eff", "(pasted link)", "link", true]); $("#qlink").value = ""; return render(); }
+  fetch("/api/addlink", {method: "POST", body: JSON.stringify({url})}).then(async r => { if (!r.ok) return toast(await r.text()); $("#qlink").value = ""; toast("Added. It goes next"); setTimeout(live, 1500); }).catch(() => toast("Bot isn't answering"));
+});
 const markDirty = () => { if (S.modal === "ob") return; S.dirty = true; $("#savebar")?.classList.add("on"); };
 const finishOb = () => { CFG = structuredClone(D); S.modal = null; S.ob = 0; S.view = "dash"; S.enter = true; buzz([10, 60, 20]); };
 

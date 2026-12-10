@@ -243,7 +243,7 @@ def state():
     q = [j for j in b.get("jobs", []) if j["status"] == "queued"]
     li = jload(P("li_state"), {})
     return dict(now=now(b), li=dict(running=li_alive(), today=li.get("easy", {}).get(str(today), 0)), setup=setup(b), apps=apps, profile=CFG.get("profile"), resume=CFG.get("resume"), gmail=bool(gmail), today=str(today), today_i=today.weekday(), running=bool(b.get("running")), queued=len(q),
-                queue=[[j["co"], color(j["co"]), j["role"], src(j["url"])] for j in q[:4]],
+                queue=[[j["co"], color(j["co"]), j["role"], src(j["url"]), j.get("src") == "link"] for j in sorted(q, key=lambda j: (not j.get("story"), not j.get("big")))[:30]],
                 past=[[(today - dt.timedelta(d)).weekday(), per.get(str(today - dt.timedelta(d)), 0)] for d in range(6, 0, -1)])
 
 class H(BaseHTTPRequestHandler):
@@ -259,6 +259,11 @@ class H(BaseHTTPRequestHandler):
         try:
             if self.path in ("/api/run?on=1", "/api/run?on=0"): run(self.path.endswith("1"))
             elif self.path == "/api/restart": restart()
+            elif self.path == "/api/addlink":
+                u = json.loads(self.rfile.read(int(self.headers["Content-Length"]))).get("url", "").strip()
+                if not re.match(r"https?://\S+$", u): raise ValueError("paste a full job link starting with https://")
+                if "linkedin.com" in u: raise ValueError("LinkedIn links go through Easy Apply, not this queue")
+                cmd("c=addlink&a=" + urllib.parse.quote(u, safe=""))
             elif self.path.startswith("/api/lishow?co="): li_show(urllib.parse.unquote(self.path.split("=", 1)[1]))
             elif self.path.startswith("/api/cmd?"): cmd(self.path.split("?", 1)[1])  # start, pause, answer: passed straight to the bot
             elif self.path == "/api/save": save(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
