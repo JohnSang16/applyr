@@ -86,7 +86,7 @@ def setup(b):
     today = dt.date.today().isoformat(); res = P("resume_path")
     return dict(answers=[[x["q"], x["a"], x.get("learned", "")] for x in rules],
                 questions=[[k, v["q"], v.get("co", ""), v.get("guess", "")] for k, v in qs[:40]], qtotal=len(qs),
-                daily=sets.get("daily", b.get("daily", 10)), easy_daily=sets.get("easy_daily", 15), total=sets.get("total", 25), auto=bool(sets.get("auto")), easy_on=sets.get("easy_on", True),
+                daily=sets.get("daily", b.get("daily", 10)), easy_daily=sets.get("easy_daily", 15), total=sets.get("total", 25), auto=bool(sets.get("auto")), easy_on=sets.get("easy_on", True), unlimited=bool(sets.get("unlimited")), ai_cents=sets.get("ai_cents", 25),
                 li_loads=jload(P("li_state"), {}).get("loads", {}).get(today, 0), li_cap=80,
                 resume=dict(name=res.name if res else "", ok=bool(res and res.exists()), tailored=len(list((home / "resumes").glob("*.pdf"))) if home else 0),
                 gmail=bool(home and (home / "gmail.json").exists()), linkedin=bool(home and (home / "profile").exists()),
@@ -105,10 +105,10 @@ def save(body):
             if o in by: by[o].update(q=q, a=a)
             elif q: cur.append(dict(q=q, a=a, learned=f"{dt.date.today()} applyr"))
         f.write_text(json.dumps([x for x in cur if x["q"] not in drop], indent=1, ensure_ascii=False))
-    if any(k in body for k in ("daily", "easy_daily", "total", "auto", "easy_on")):
+    if any(k in body for k in ("daily", "easy_daily", "total", "auto", "easy_on", "unlimited", "ai_cents")):
         f = P("bot_home") / "settings.json"; cur = jload(f, {})
-        cur.update({k: max(0, min(int(body[k]), 80 if k == "total" else 40)) for k in ("daily", "easy_daily", "total") if k in body})
-        cur.update({k: bool(body[k]) for k in ("auto", "easy_on") if k in body}); f.write_text(json.dumps(cur, indent=1))
+        cur.update({k: max(0, int(body[k])) for k in ("daily", "easy_daily", "total", "ai_cents") if k in body})  # no ceilings: the user decides
+        cur.update({k: bool(body[k]) for k in ("auto", "easy_on", "unlimited") if k in body}); f.write_text(json.dumps(cur, indent=1))
         (P("bot_home") / "done_today").unlink(missing_ok=True)  # a raised cap should start it again today
         cmd("restart")  # the bot reads its caps at start
 

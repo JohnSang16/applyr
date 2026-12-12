@@ -33,7 +33,7 @@ Applyr sits on top of your bot. Open it and see three things: how many went out 
 - **Replies from Gmail, sorted for you.** Assessments and rejections show up on the right application without you opening your inbox.
 - **You approve the big ones.** Jobs at top companies get filled but never submitted. You read them over and press submit yourself.
 - **Answers that get learned.** Answer a stuck question once and every job waiting on it goes back in line.
-- **A daily target and hard limits.** Pick how many to send each day. Safety caps, like LinkedIn page loads per day, are shown but can't be raised from the app.
+- **Your limits, your call.** Pick how many to send each day, any number, or turn on No limit. You also set how much of your Claude plan one AI answer can use. The only fixed cap is LinkedIn page loads per day, which protects your account.
 
 <table>
   <tr>
@@ -85,7 +85,7 @@ Jobs marked `ready` or `stuck` land in "needs you". The job marked `filling` sho
 No. There is no Applyr server or account. The app reads files on your machine and talks to a bot on `127.0.0.1`.
 
 **How do I keep my sending steady?**
-Pick a daily target and Applyr paces to it. Safety caps, like LinkedIn page loads per day, are always visible and can't be raised from the app.
+Pick a daily target and Applyr paces to it, with no ceiling, or turn on **No limit** to apply until the queue is empty. **AI spend per question** sets the most of your Claude plan one answer can use, in cents (essays get 3x). It runs on your own Claude login, not a paid API key. LinkedIn page loads per day stay capped so your account doesn't get flagged.
 
 **Who submits to top companies?**
 You do. Those get filled and wait for your review, so the best ones go out exactly as you want.

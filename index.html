@@ -633,7 +633,7 @@ let CFG = {
   profile:{name:"Alex Rivera",email:"alex@example.com",phone:"(555) 555 0134",school:"State University",degree:"BS Computer Science",grad:"May 2028",auth:"US citizen",sponsor:false,linkedin:"linkedin.com/in/alexrivera"},
   resume:{cover:"When required"},
   targets:{roles:["Software engineer","Frontend","Backend","AI / ML"],locs:["Anywhere in the US","Remote"],seasons:["Summer 2027"],relocate:true,skip:""},
-  plan:{days:[10,10,10,10,10,5,5],review:true,auto:true,time:"20:00",total:25,autoMode:false,easyOn:true,daily:10,easy:15},
+  plan:{days:[10,10,10,10,10,5,5],review:true,auto:true,time:"20:00",total:25,autoMode:false,easyOn:true,daily:10,easy:15,unlimited:false,aiCents:25},
   answers:[["willing to relocate","Yes",41],["visa sponsorship","No",38],["graduation month","May",22],["expected graduation date","May 2028",19],["OPT or CPT","No",9],["comfortable working remotely","Yes",7],["how you use AI tools","Design or automate workflows with AI",3]],
   conn:{linkedin:true,gmail:false},
   app:{provider:"Anthropic",key:"sk-ant-api03-••••••••3f9a",model:"Claude Sonnet",keychain:true,lock:false,loads:80,gap:15,captcha:true,update:true}
@@ -781,11 +781,13 @@ function setupBody(){
     sec("Skip list", "Companies Applyr should never apply to, like your current employer.", `<div class="group">${fr("Skip these companies","Separate with commas.",inp("targets.skip"))}</div>`);
   if (s === "plan") { const L = CFG.live || {li_loads: 15, li_cap: 80};
     return sec("Session", "How many Applyr sends this session. Saving restarts the bot so it picks up the new numbers.",
-      `<div class="group">${fr("Session total","The most it sends this session across both sides, whatever the other numbers say.",stepper("plan.total", 0, 80))}
+      `<div class="group">${fr("Session total","The most it sends this session across both sides, whatever the other numbers say.",stepper("plan.total", 0, 1000, 5))}
+      ${fr("No limit","Ignore every cap here and apply until the queue is empty. Your call.",sw("plan.unlimited","No limit"))}
+      ${fr("AI spend per question","Most of your Claude plan one answer can use, in cents. Essays get 3x. Uses your own Claude login, not a paid key.",stepper("plan.aiCents", 5, 500, 5))}
       ${fr("Auto mode","Ignores the two per side caps below. It spends the total on whichever side has jobs.",sw("plan.autoMode","Auto mode"))}
-      ${fr("Other sites","Simplify list, Greenhouse and the rest. Top companies don't count, they wait for you to press submit.",stepper("plan.daily", 0, 40))}
+      ${fr("Other sites","Simplify list, Greenhouse and the rest. Top companies don't count, they wait for you to press submit.",stepper("plan.daily", 0, 1000, 5))}
       ${fr("LinkedIn Easy Apply","Turn the LinkedIn side on or off.",sw("plan.easyOn","LinkedIn Easy Apply"))}
-      ${fr("LinkedIn Easy Apply amount","",stepper("plan.easy", 0, 40))}
+      ${fr("LinkedIn Easy Apply amount","",stepper("plan.easy", 0, 1000, 5))}
       ${fr("LinkedIn page loads today","Hard cap shared with outreach. It stays at 80 so the account doesn't get flagged again.",ro(`${L.li_loads} of ${L.li_cap}`))}
       ${fr("Top companies","Filled, then held for your review.",`<span class="ok">${ic("check")}Always on</span>`)}</div>`);
   }
@@ -844,9 +846,9 @@ const sessRow = (label, help, ctl, off = false) => `<div class="sr${off ? " off"
 const sessStep = (k, max, off) => off ? stepper(k, 0, max).replace(/<button /g, "<button disabled ") : stepper(k, 0, max);
 const sessModal = () => { const au = D.plan.autoMode; return `<div class="scrim" data-act="closemodal"><div class="modal sess" role="dialog" aria-modal="true" aria-label="Session">
   <div class="sh1"><h1>This session</h1><p>How many applications to send before it rests.</p></div>
-  <div class="big">${sessRow("Apply to", "Total across both sides", stepper("plan.total", 0, 80))}</div>
+  <div class="big">${sessRow("Apply to", "Total across both sides", stepper("plan.total", 0, 1000, 5))}</div>
   ${sessRow("Auto", "Spend the total wherever jobs are", sw("plan.autoMode", "Auto mode"))}
-  <div class="split">${sessRow("Other sites", au ? "Auto is on" : "Simplify, Greenhouse and the rest", sessStep("plan.daily", 40, au), au)}${sessRow("LinkedIn Easy Apply", au ? "Auto is on" : "Amount for this side", sessStep("plan.easy", 40, au), au)}</div>
+  <div class="split">${sessRow("Other sites", au ? "Auto is on" : "Simplify, Greenhouse and the rest", sessStep("plan.daily", 1000, au), au)}${sessRow("LinkedIn Easy Apply", au ? "Auto is on" : "Amount for this side", sessStep("plan.easy", 1000, au), au)}</div>
   <div class="foot"><button class="b" data-act="closemodal">Cancel</button><button class="b pri" data-act="sessave">Save</button></div></div></div>`; };
 
 /* ---------- onboarding ----------
@@ -1019,6 +1021,8 @@ document.addEventListener("click", e => {
         if (D.plan.total !== CFG.plan.total) body.total = D.plan.total;
         if (D.plan.autoMode !== CFG.plan.autoMode) body.auto = D.plan.autoMode;
         if (D.plan.easyOn !== CFG.plan.easyOn) body.easy_on = D.plan.easyOn;
+        if (D.plan.unlimited !== CFG.plan.unlimited) body.unlimited = D.plan.unlimited;
+        if (D.plan.aiCents !== CFG.plan.aiCents) body.ai_cents = D.plan.aiCents;
         fetch("/api/save", {method: "POST", body: JSON.stringify(body)}).then(async res => {
           if (!res.ok) return toast("Not saved: " + (await res.text()));
           S.dirty = false; toast(body.daily != null || body.easy_daily != null ? "Saved. Bot restarting with new caps" : "Saved"); live(); }); },
@@ -1083,7 +1087,7 @@ async function live(first){
   APPS.splice(0, APPS.length, ...d.apps); PAST.splice(0, PAST.length, ...d.past); QUEUE.splice(0, QUEUE.length, ...d.queue);
   TODAY = d.today; TODAY_I = d.today_i; if (d.resume) R = d.resume; CFG.liRun = d.li?.running;
   const L = d.setup; if (L && !S.dirty) { CFG.live = L; CFG.conn = {linkedin: L.linkedin, gmail: L.gmail};
-    CFG.answers = L.answers.map(([q, a, l]) => [q, a, l, q]); CFG.plan.daily = L.daily; CFG.plan.easy = L.easy_daily; CFG.plan.total = L.total; CFG.plan.autoMode = L.auto; CFG.plan.easyOn = L.easy_on; CFG.plan.days = Array(7).fill(L.auto ? L.total : Math.min(L.total, L.daily + (L.easy_on ? L.easy_daily : 0)));
+    CFG.answers = L.answers.map(([q, a, l]) => [q, a, l, q]); CFG.plan.daily = L.daily; CFG.plan.easy = L.easy_daily; CFG.plan.total = L.total; CFG.plan.autoMode = L.auto; CFG.plan.easyOn = L.easy_on; CFG.plan.unlimited = L.unlimited; CFG.plan.aiCents = L.ai_cents; CFG.plan.days = Array(7).fill(L.auto ? L.total : Math.min(L.total, L.daily + (L.easy_on ? L.easy_daily : 0)));
     if (d.profile) Object.assign(CFG.profile, d.profile); D = structuredClone(CFG); } QN = d.queued; NOW = d.now || []; S.running = d.running;
   if (first) { S.modal = null; S.enter = true; }
   if (first || !(S.dirty || document.querySelector(".obx,.modal,input:focus,select:focus"))) render();
