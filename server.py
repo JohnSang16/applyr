@@ -110,7 +110,7 @@ def save(body):
         cur.update({k: max(0, int(body[k])) for k in ("daily", "easy_daily", "total", "ai_cents") if k in body})  # no ceilings: the user decides
         cur.update({k: bool(body[k]) for k in ("auto", "easy_on", "unlimited") if k in body}); f.write_text(json.dumps(cur, indent=1))
         (P("bot_home") / "done_today").unlink(missing_ok=True)  # a raised cap should start it again today
-        cmd("restart")  # the bot reads its caps at start
+        cmd("c=restart")  # the bot reads its caps at start
 
 # ---- one Run for both bots: the main bot (Simplify list + Instagram stories) and LinkedIn Easy Apply ----
 LI = {"p": None}
@@ -150,13 +150,13 @@ def li_stop():
     subprocess.run(["pkill", "-f", CFG.get("li_script") or "li_easy.py"])
 
 def run(on):
-    cmd("start" if on else "pause")  # raises if the main bot is down, so the UI can say so
+    cmd("c=start" if on else "c=pause")  # raises if the main bot is down, so the UI can say so
     threading.Thread(target=li_start if on else li_stop, daemon=True).start()  # chrome can take a few seconds
 
 def restart():
     """always gets the backend back: restart through the bot if it answers, else kick its launchd job."""
     li_stop()
-    try: cmd("restart")
+    try: cmd("c=restart")
     except Exception:
         if CFG.get("bot_launchd"): subprocess.run(["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/{CFG['bot_launchd']}"])
 
